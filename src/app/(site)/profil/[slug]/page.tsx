@@ -17,6 +17,7 @@ import { dayLabel, dayMode, hasAnyAvailability, type Availability } from "@/lib/
 import { Gallery } from "@/components/profiles/gallery";
 import { ContactReveal } from "@/components/profiles/contact-reveal";
 import { OnlineBadge } from "@/components/profiles/online-badge";
+import { FadeCollapse } from "@/components/profiles/fade-collapse";
 import { publicLocation } from "@/lib/districts";
 import { ReportDialog } from "@/components/report/report-dialog";
 import { AdSlot } from "@/components/ads/ad-banner";
@@ -108,7 +109,7 @@ export default async function ProfilePage({ params }: Params) {
       </nav>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Zeile 1 links: Bilder */}
-        <div>
+        <div id="sedcard-galerie" className="self-start">
           <Gallery name={p.stageName} images={p.images.map((i) => ({ id: i.id, src: mediaUrl(i.storageKey)!, thumb: mediaUrl(i.thumbKey)! }))} />
         </div>
 
@@ -141,6 +142,7 @@ export default async function ProfilePage({ params }: Params) {
                 <section>
                   <h2 className="mb-3 font-display text-2xl text-white">Eigenschaften</h2>
                   {duo ? (
+                    <FadeCollapse alignToId="sedcard-galerie">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border text-left">
@@ -158,6 +160,7 @@ export default async function ProfilePage({ params }: Params) {
                         ))}
                       </tbody>
                     </table>
+                    </FadeCollapse>
                   ) : (
                     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                       {traits.map((t) => (
