@@ -30,7 +30,7 @@ async function load(slug: string) {
     where: { AND: [publicProfileWhere(), { slug }] },
     include: {
       category: true,
-      owner: { select: { id: true, role: true, companyName: true, displayName: true, lastSeenAt: true } },
+      owner: { select: { id: true, role: true, lastSeenAt: true } },
       images: { where: { status: "APPROVED" }, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }] },
       attributes: { include: { filter: true, options: { include: { option: true } } }, orderBy: { filter: { sortOrder: "asc" } } },
     },
@@ -127,7 +127,6 @@ export default async function ProfilePage({ params }: Params) {
             <span className="flex items-center gap-1.5"><MapPin className="size-4 text-gold" /> {publicLocation(p)}</span>
             {p.languages.length ? <span className="flex items-center gap-1.5"><Languages className="size-4 text-gold" /> {p.languages.join(", ")}</span> : null}
           </p>
-          {p.owner.companyName ? <p className="mt-2 text-xs text-subtle">Inserent: {p.owner.companyName}</p> : null}
 
           <div className="gold-hairline my-8" />
 
