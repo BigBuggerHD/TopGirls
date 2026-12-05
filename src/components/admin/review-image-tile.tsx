@@ -1,14 +1,15 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import { Ban, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { inputCls } from "./ui";
 
 type Choice = "approve" | "reject" | "ban";
-const CHOICES: { v: Choice; label: string; on: string }[] = [
-  { v: "approve", label: "OK", on: "bg-success/20 text-success" },
-  { v: "reject", label: "Ablehnen", on: "bg-warning/20 text-warning" },
-  { v: "ban", label: "Sperren", on: "bg-danger/25 text-danger" },
+const CHOICES: { v: Choice; label: string; Icon: typeof Check; on: string }[] = [
+  { v: "approve", label: "OK – freigeben", Icon: Check, on: "bg-success/20 text-success ring-1 ring-success/40" },
+  { v: "reject", label: "Ablehnen", Icon: X, on: "bg-warning/20 text-warning ring-1 ring-warning/40" },
+  { v: "ban", label: "Sperren (Bild darf nirgends erneut hochgeladen werden)", Icon: Ban, on: "bg-danger/25 text-danger ring-1 ring-danger/50" },
 ];
 
 /** Bild in der Gesamtprüfung: Vorschau, Auswahl OK / Ablehnen / Sperren (Hash-Sperre), Begründung bei Ablehnung. */
@@ -23,11 +24,11 @@ export function ReviewImageTile({ img }: { img: { id: string; thumb: string; ful
         {img.status === "PENDING" ? <span className="absolute bottom-1.5 left-1.5 rounded bg-warning/90 px-1.5 py-0.5 text-[9px] uppercase text-black">neu</span> : null}
       </a>
       <input type="hidden" name={`img_${img.id}`} value={choice} />
-      <div className="grid grid-cols-3 gap-0.5 p-1" role="radiogroup" aria-label="Entscheidung für dieses Bild">
+      <div className="grid grid-cols-3 gap-1 p-1.5" role="radiogroup" aria-label="Entscheidung für dieses Bild">
         {CHOICES.map((c) => (
-          <button key={c.v} type="button" role="radio" aria-checked={choice === c.v} onClick={() => setChoice(c.v)}
-            className={cn("rounded px-1 py-1 text-[11px] transition-colors", choice === c.v ? c.on : "text-muted hover:bg-surface-3 hover:text-foreground")}>
-            {c.label}
+          <button key={c.v} type="button" role="radio" aria-checked={choice === c.v} aria-label={c.label} title={c.label} onClick={() => setChoice(c.v)}
+            className={cn("flex h-8 items-center justify-center rounded-md transition-colors", choice === c.v ? c.on : "text-subtle hover:bg-surface-3 hover:text-foreground")}>
+            <c.Icon className="size-4" strokeWidth={2.5} />
           </button>
         ))}
       </div>
