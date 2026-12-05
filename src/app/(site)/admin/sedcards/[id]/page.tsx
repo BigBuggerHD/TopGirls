@@ -41,7 +41,7 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
 
   return (
     <div>
-      <Link href="/admin/sedcards" className="text-xs text-subtle hover:text-gold">← Sedcard-Verwaltung</Link>
+      <Link href="/admin/sedcards" className="text-xs text-subtle hover:text-gold">← Prüfung & Sedcards</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-center gap-3">
         <h1 className="font-display text-4xl text-white">{p.stageName}{p.age ? `, ${p.age}` : ""}{p.profileType === "DUO" ? ` & ${p.partnerName ?? "Person 2"}${p.age2 ? `, ${p.age2}` : ""} (Duo)` : ""}</h1>
         <Badge variant={p.status === "PUBLISHED" ? "success" : p.status === "PENDING_REVIEW" ? "warning" : "default"}>{PROFILE_STATUS[p.status]}</Badge>
@@ -126,7 +126,7 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
               <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex size-6 items-center justify-center rounded-full bg-gold/15 text-xs text-gold">{needsConsent ? 4 : 3}</span> Entscheidung</h3>
               <Textarea name="reason" rows={2} placeholder="Begründung (Pflicht bei Zurückgeben/Sperren, wird der Inhaberin mitgeteilt)" />
               <div className="flex flex-wrap gap-2">
-                <Button name="decision" value="approve">Alles freigeben &amp; veröffentlichen</Button>
+                <Button name="decision" value="approve">{p.status === "PUBLISHED" ? "Prüfung abschließen (bleibt online)" : "Alles freigeben & veröffentlichen"}</Button>
                 <Button name="decision" value="reject" variant="secondary">Zur Überarbeitung zurückgeben</Button>
                 <Button name="decision" value="block" variant="destructive">Sperren</Button>
               </div>

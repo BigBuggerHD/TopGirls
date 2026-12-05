@@ -1,17 +1,16 @@
 import { requirePermission } from "@/lib/auth/session";
 import { can, ROLE_LABELS, type Permission } from "@/lib/rbac";
 import { db } from "@/lib/db";
+import { needsReviewWhere } from "@/lib/queries/review";
 import { SideNav, type NavItem } from "@/components/dashboard/sidebar";
 
 export const metadata = { title: "Verwaltung", robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePermission("moderation.access", "/admin");
-  const [profiles, images, reports, verifications, listings, posts, ads] = await Promise.all([
-    db.profile.count({ where: { status: "PENDING_REVIEW" } }),
-    db.profileImage.count({ where: { status: "PENDING", profile: { status: { in: ["PUBLISHED", "PENDING_REVIEW"] } } } }),
+  const [profiles, reports, listings, posts, ads] = await Promise.all([
+    db.profile.count({ where: needsReviewWhere }),
     db.report.count({ where: { status: { in: ["OPEN", "IN_REVIEW"] } } }),
-    db.identityVerification.count({ where: { status: "PENDING" } }),
     db.marketplaceListing.count({ where: { status: "PENDING_REVIEW" } }),
     db.forumPost.count({ where: { status: "PENDING_REVIEW" } }),
     db.adBooking.count({ where: { status: "PENDING_REVIEW" } }),
@@ -19,9 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items: (NavItem & { p: Permission })[] = [
     { href: "/admin", label: "Übersicht", icon: "LayoutDashboard", p: "moderation.access" },
     { href: "/admin/meldungen", label: "Meldungen", icon: "Gavel", p: "moderation.reports", badge: reports || undefined },
-    { href: "/admin/sedcards", label: "Sedcards", icon: "FileText", p: "moderation.profiles", badge: profiles || undefined },
-    { href: "/admin/bilder", label: "Bildprüfung", icon: "ImageIcon", p: "moderation.images", badge: images || undefined },
-    { href: "/admin/verifizierungen", label: "Alters- & ID-Prüfung", icon: "ShieldCheck", p: "moderation.verifications", badge: verifications || undefined },
+    { href: "/admin/sedcards", label: "Prüfung & Sedcards", icon: "ShieldCheck", p: "moderation.profiles", badge: profiles || undefined },
     { href: "/admin/marktplatz", label: "Marktplatz", icon: "Store", p: "moderation.marketplace", badge: listings || undefined },
     { href: "/admin/forum", label: "Forum-Moderation", icon: "MessagesSquare", p: "moderation.forum", badge: posts || undefined },
     { href: "/admin/werbung", label: "Werbung & Platzierungen", icon: "Megaphone", p: "moderation.ads", badge: ads || undefined },

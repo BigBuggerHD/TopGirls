@@ -96,14 +96,14 @@ require("node:fs").mkdirSync(out, { recursive: true });
     await login("admin@topgirls.local");
     await page.goto(BASE + "/admin/sedcards");
     await page.screenshot({ path: `${out}/08-admin.png` });
-    await page.getByRole("link", { name: "Prüfen" }).first().click();
+    await Promise.all([page.waitForURL(/admin\/sedcards\/[a-z0-9]+/), page.getByRole("link", { name: "Prüfen", exact: true }).first().click()]);
     // Gesamtprüfung: Echtheit bestätigen (falls nötig) und alles in einem Vorgang freigeben
-    await page.getByRole("button", { name: "Alles freigeben & veröffentlichen" }).waitFor();
+    await page.getByRole("button", { name: /Alles freigeben & veröffentlichen|Prüfung abschließen/ }).waitFor();
     const auth = page.locator("input[name=authenticity]");
     if (await auth.count()) await auth.check();
     const consent = page.locator("input[name=consent]");
     if (await consent.count()) await consent.check();
-    await page.getByRole("button", { name: "Alles freigeben & veröffentlichen" }).click();
+    await page.getByRole("button", { name: /Alles freigeben & veröffentlichen|Prüfung abschließen/ }).click();
     await page.waitForURL(/ok=1|fehler=/);
     console.log("   →", page.url());
   });

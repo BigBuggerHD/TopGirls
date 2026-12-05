@@ -126,50 +126,6 @@ export async function reviewAllAction(fd: FormData) {
   back(fd, "/admin/sedcards");
 }
 
-export async function reviewImageAction(fd: FormData) {
-  const mod = await guard("moderation.images");
-  const id = str(fd, "imageId");
-  const decision = str(fd, "decision"); // approve | reject | ban
-  const reason = str(fd, "reason").slice(0, 300) || "Entspricht nicht den Richtlinien.";
-  const img = await db.profileImage.findUnique({ where: { id }, include: { profile: true } });
-  if (!img) return back(fd, "/admin/bilder");
-  if (decision === "approve") {
-    await db.profileImage.update({ where: { id }, data: { status: "APPROVED", rejectReason: null } });
-  } else {
-    // "ban" = Hash-Sperre: Bild kann nirgends erneut hochgeladen werden (z. B. nicht einvernehmliche Aufnahmen)
-    await db.profileImage.update({ where: { id }, data: { status: "REJECTED", rejectReason: decision === "ban" ? `[SPERRE] ${reason}` : reason } });
-    if (decision === "ban") await db.profileImage.updateMany({ where: { sha256: img.sha256, id: { not: id } }, data: { status: "REJECTED", rejectReason: `[SPERRE] ${reason}` } });
-    if (img.profile.notifyReview) await notify(img.profile.ownerId, "Bild abgelehnt", `Ein Bild deiner Sedcard „${img.profile.stageName}“ wurde abgelehnt: ${reason}`, `/dashboard/sedcards/${img.profileId}?schritt=5`);
-  }
-  await audit(mod.id, `image.${decision}`, { type: "ProfileImage", id }, { reason });
-  revalidatePath("/admin/bilder");
-  back(fd, "/admin/bilder");
-}
-
-// ───────────────────────── Verifizierungen ─────────────────────────
-
-export async function reviewVerificationAction(fd: FormData) {
-  const mod = await guard("moderation.verifications");
-  const id = str(fd, "verificationId");
-  const approve = str(fd, "decision") === "approve";
-  const note = str(fd, "note").slice(0, 500) || null;
-  const v = await db.identityVerification.findUnique({ where: { id } });
-  if (!v || v.status !== "PENDING") return back(fd, "/admin/verifizierungen");
-  if (!approve && !note) return back(fd, "/admin/verifizierungen", "fehler=begruendung-fehlt");
-  if (approve && v.birthYear && new Date().getFullYear() - v.birthYear < 18) return back(fd, "/admin/verifizierungen", "fehler=minderjaehrig");
-
-  await db.$transaction([
-    db.identityVerification.update({ where: { id }, data: { status: approve ? "APPROVED" : "REJECTED", reviewerId: mod.id, reviewedAt: new Date(), reviewNote: note, documentKey: null, selfieKey: null } }),
-    ...(v.profileId ? [] : [db.user.update({ where: { id: v.userId }, data: { verificationStatus: approve ? "APPROVED" : "REJECTED" } })]),
-  ]);
-  // Datenminimierung: Dokumente nach der Entscheidung löschen
-  for (const k of [v.documentKey, v.selfieKey]) if (k) await storage().delete(k).catch(() => {});
-  const vProfile = v.profileId ? await db.profile.findUnique({ where: { id: v.profileId }, select: { notifyReview: true } }) : null;
-  if (!vProfile || vProfile.notifyReview) await notify(v.userId, approve ? "Nachweis bestätigt" : "Nachweis abgelehnt", approve ? "Deine Prüfung wurde erfolgreich abgeschlossen." : `Grund: ${note}`, v.profileId ? `/dashboard/sedcards/${v.profileId}?schritt=9` : "/dashboard");
-  await audit(mod.id, `verification.${approve ? "approve" : "reject"}`, { type: "IdentityVerification", id }, { note });
-  revalidatePath("/admin/verifizierungen");
-  back(fd, "/admin/verifizierungen");
-}
 
 // ───────────────────────── Meldungen ─────────────────────────
 
