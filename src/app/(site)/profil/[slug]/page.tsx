@@ -11,7 +11,7 @@ import { trackProfiles } from "@/lib/stats";
 import { getCurrentUser } from "@/lib/auth/session";
 import { mediaUrl } from "@/lib/media";
 import { WEEKDAYS } from "@/lib/labels";
-import { formatDate, formatEuro } from "@/lib/format";
+import { formatEuro } from "@/lib/format";
 import { parsePrices } from "@/lib/prices";
 import { dayLabel, dayMode, hasAnyAvailability, type Availability } from "@/lib/availability";
 import { Gallery } from "@/components/profiles/gallery";
@@ -181,8 +181,7 @@ export default async function ProfilePage({ params }: Params) {
                 <p className="mt-5 text-[11px] leading-relaxed text-subtle">Top Girls vermittelt keine Dienstleistungen. Vereinbarungen kommen ausschließlich zwischen Inserent und Interessent zustande.</p>
               </div>
               <AdSlot location="PROFILE_SIDEBAR" layout="stack" />
-              <div className="flex items-center justify-between px-1 text-xs text-subtle">
-                <span>Inseriert seit {formatDate(p.publishedAt)}</span>
+              <div className="flex items-center justify-end px-1 text-xs text-subtle">
                 <ReportDialog targetType="PROFILE" targetId={p.id} loggedIn={!!user} />
               </div>
             </aside>

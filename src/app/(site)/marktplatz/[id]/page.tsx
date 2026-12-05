@@ -16,7 +16,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
     <div className="container-page max-w-4xl py-10">
       <Link href={`/marktplatz?kategorie=${l.category.slug}`} className="text-xs text-subtle hover:text-gold">← {l.category.name}</Link>
       <h1 className="mt-3 font-display text-4xl text-white">{l.title}</h1>
-      <p className="mt-2 flex flex-wrap gap-4 text-sm text-muted"><span className="flex items-center gap-1"><MapPin className="size-4 text-gold" /> {l.city}</span><span>Inseriert seit {formatDate(l.publishedAt)}</span></p>
+      <p className="mt-2 flex flex-wrap gap-4 text-sm text-muted"><span className="flex items-center gap-1"><MapPin className="size-4 text-gold" /> {l.city}</span></p>
       {l.priceCents != null ? <p className="mt-4 text-2xl text-gold">{formatEuro(l.priceCents)} <span className="text-sm text-muted">{l.priceUnit}</span></p> : null}
       <div className="gold-hairline my-8" />
       <div className="whitespace-pre-line text-sm leading-relaxed text-foreground/85">{l.description}</div>
