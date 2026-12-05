@@ -49,7 +49,7 @@ export function FadeCollapse({ alignToId, children, className }: { alignToId: st
     <div className={className}>
       <div ref={box} className="relative overflow-hidden transition-[max-height] duration-500 ease-out" style={{ maxHeight: collapsed ? limit : undefined }}>
         <div ref={inner}>{children}</div>
-        {collapsed ? <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-background" /> : null}
+        {collapsed ? <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-b from-transparent via-background/60 to-background" /> : null}
       </div>
       {limit != null ? (
         <div className="flex justify-center pt-2">
