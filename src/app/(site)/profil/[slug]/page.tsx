@@ -110,7 +110,7 @@ export default async function ProfilePage({ params }: Params) {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         {/* Zeile 1 links: Bilder */}
         <div id="sedcard-galerie" className="self-start">
-          <Gallery name={p.stageName} images={p.images.map((i) => ({ id: i.id, src: mediaUrl(i.storageKey)!, thumb: mediaUrl(i.thumbKey)! }))} />
+          <Gallery name={p.stageName} mainId="sedcard-anzeigebild" images={p.images.map((i) => ({ id: i.id, src: mediaUrl(i.storageKey)!, thumb: mediaUrl(i.thumbKey)! }))} />
         </div>
 
         <div>
@@ -142,7 +142,7 @@ export default async function ProfilePage({ params }: Params) {
                 <section>
                   <h2 className="mb-3 font-display text-2xl text-white">Eigenschaften</h2>
                   {duo ? (
-                    <FadeCollapse alignToId="sedcard-galerie">
+                    <FadeCollapse alignToId="sedcard-anzeigebild">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border text-left">

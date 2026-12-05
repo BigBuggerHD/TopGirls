@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const BUTTON_SPACE = 48; // Platz für „Mehr anzeigen“
 const MOBILE_HEIGHT = 420; // ohne Galerie daneben (Handy/Tablet)
-const MIN_HEIGHT = 240;
+const MIN_HEIGHT = 120; // mindestens ca. drei Zeilen
 
 /**
  * Kürzt langen Inhalt so, dass er (samt Button) mit der Unterkante eines anderen Elements abschließt
