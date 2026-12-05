@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useMemo, useState } from "react";
 import { bookAdAction, bookPromotionAction, startCheckoutAction } from "@/actions/billing";
-import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Input, Select } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -20,14 +20,14 @@ export function PromotionForm({ profileId, type, cost, label, requestId, disable
 
 type Placement = { id: string; name: string; description: string | null; tokenCostPerDay: number; width: number; height: number };
 export function AdBookingForm({ placements, profiles, requestId, balance }: { placements: Placement[]; profiles: { id: string; stageName: string }[]; requestId: string; balance: number }) {
-  const [state, action] = useActionState(bookAdAction, undefined);
+  const [state, onSubmit, pending] = useKeepingAction(bookAdAction);
   const [pid, setPid] = useState(placements[0]?.id ?? "");
   const [days, setDays] = useState(7);
   const p = placements.find((x) => x.id === pid);
   const cost = (p?.tokenCostPerDay ?? 0) * (days || 0);
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       <FormMessage state={state} />
       <input type="hidden" name="requestId" value={requestId} />
       <div className="grid gap-5 sm:grid-cols-2">
@@ -56,7 +56,7 @@ export function AdBookingForm({ placements, profiles, requestId, balance }: { pl
       {p?.description ? <p className="text-xs text-subtle">{p.description}</p> : null}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-gold/30 bg-gold/5 px-4 py-3">
         <p className="text-sm">Kosten: <strong className="text-gold">{cost.toLocaleString("de-DE")} Token</strong> <span className="text-subtle">(Guthaben: {balance.toLocaleString("de-DE")})</span></p>
-        <SubmitButton disabled={cost > balance} pendingText="Wird gebucht …">Kostenpflichtig buchen</SubmitButton>
+        <SubmitButton pending={pending} disabled={cost > balance} pendingText="Wird gebucht …">Kostenpflichtig buchen</SubmitButton>
       </div>
       {cost > balance ? <p className="text-xs text-warning">Dein Guthaben reicht für diese Buchung nicht aus.</p> : null}
     </form>

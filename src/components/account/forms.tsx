@@ -1,30 +1,30 @@
 "use client";
 import { useActionState } from "react";
 import { changePasswordAction, deleteAccountAction, requestVerificationAction, updateAccountAction } from "@/actions/account";
-import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Checkbox, Input, Select } from "@/components/ui/input";
 
 export function AccountForm({ displayName, companyName, business }: { displayName: string; companyName: string | null; business: boolean }) {
-  const [state, action] = useActionState(updateAccountAction, undefined);
+  const [state, onSubmit, pending] = useKeepingAction(updateAccountAction);
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       <FormMessage state={state} />
       <Field label="Anzeigename" name="displayName" errors={state?.errors?.displayName}><Input id="displayName" name="displayName" defaultValue={displayName} /></Field>
       {business ? <Field label="Firmenname" name="companyName" errors={state?.errors?.companyName}><Input id="companyName" name="companyName" defaultValue={companyName ?? ""} /></Field> : null}
-      <SubmitButton>Speichern</SubmitButton>
+      <SubmitButton pending={pending}>Speichern</SubmitButton>
     </form>
   );
 }
 
 export function PasswordForm() {
-  const [state, action] = useActionState(changePasswordAction, undefined);
+  const [state, onSubmit, pending] = useKeepingAction(changePasswordAction, { resetOnSuccess: true });
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       <FormMessage state={state} />
       <Field label="Aktuelles Passwort" name="current" errors={state?.errors?.current}><Input id="current" name="current" type="password" autoComplete="current-password" /></Field>
       <Field label="Neues Passwort" name="password" errors={state?.errors?.password}><Input id="password" name="password" type="password" autoComplete="new-password" /></Field>
       <Field label="Neues Passwort wiederholen" name="passwordConfirm" errors={state?.errors?.passwordConfirm}><Input id="passwordConfirm" name="passwordConfirm" type="password" autoComplete="new-password" /></Field>
-      <SubmitButton>Passwort ändern</SubmitButton>
+      <SubmitButton pending={pending}>Passwort ändern</SubmitButton>
     </form>
   );
 }

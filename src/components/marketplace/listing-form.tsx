@@ -1,16 +1,15 @@
 "use client";
-import { useActionState } from "react";
 import { saveListingAction } from "@/actions/marketplace";
-import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Input, Select, Textarea } from "@/components/ui/input";
 
 type L = { id?: string; categoryId?: string; title?: string; description?: string; city?: string; priceCents?: number | null; priceUnit?: string | null; contactEmail?: string | null; contactPhone?: string | null };
 
 export function ListingForm({ listing = {}, categories }: { listing?: L; categories: { id: string; name: string }[] }) {
-  const [state, action] = useActionState(saveListingAction, undefined);
+  const [state, onSubmit, pending] = useKeepingAction(saveListingAction);
   const e = state?.errors ?? {};
   return (
-    <form action={action} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} className="space-y-5" noValidate>
       <FormMessage state={state} />
       {listing.id ? <input type="hidden" name="id" value={listing.id} /> : null}
       <div className="grid gap-5 sm:grid-cols-2">
@@ -33,7 +32,7 @@ export function ListingForm({ listing = {}, categories }: { listing?: L; categor
         <Field label="Kontakt-Telefon" name="contactPhone" errors={e.contactPhone}><Input id="contactPhone" name="contactPhone" type="tel" defaultValue={listing.contactPhone ?? ""} /></Field>
       </div>
       <p className="text-xs text-subtle">Inserate werden vor der Veröffentlichung geprüft und sind 30 Tage sichtbar.</p>
-      <SubmitButton pendingText="Wird gespeichert …">{listing.id ? "Änderungen einreichen" : "Inserat einreichen"}</SubmitButton>
+      <SubmitButton pending={pending} pendingText="Wird gespeichert …">{listing.id ? "Änderungen einreichen" : "Inserat einreichen"}</SubmitButton>
     </form>
   );
 }

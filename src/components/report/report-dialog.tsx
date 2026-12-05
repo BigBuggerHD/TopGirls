@@ -1,9 +1,8 @@
 "use client";
-import { useActionState } from "react";
 import { Flag } from "lucide-react";
 import { submitReportAction } from "@/actions/report";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Input, Select, Textarea } from "@/components/ui/input";
 
 const REASONS: [string, string][] = [
@@ -20,10 +19,11 @@ const REASONS: [string, string][] = [
 ];
 
 export function ReportForm({ targetType, targetId, loggedIn }: { targetType: string; targetId: string; loggedIn: boolean }) {
-  const [state, action] = useActionState(submitReportAction, undefined);
+  // Eingaben bleiben bei Fehlern (z. B. zu kurze Beschreibung) erhalten
+  const [state, onSubmit, pending] = useKeepingAction(submitReportAction);
   if (state?.ok) return <FormMessage state={state} />;
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="targetType" value={targetType} />
       <input type="hidden" name="targetId" value={targetId} />
@@ -42,7 +42,7 @@ export function ReportForm({ targetType, targetId, loggedIn }: { targetType: str
         </Field>
       ) : null}
       <p className="text-xs text-subtle">Bei akuter Gefahr wende dich bitte sofort an die Polizei (110). Hilfe für Betroffene von Menschenhandel findest du auf unserer Seite „Hilfe für Betroffene“.</p>
-      <SubmitButton className="w-full" pendingText="Wird gesendet …">Meldung absenden</SubmitButton>
+      <SubmitButton className="w-full" pending={pending} pendingText="Wird gesendet …">Meldung absenden</SubmitButton>
     </form>
   );
 }

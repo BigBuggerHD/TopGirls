@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { startTransition, useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { Button, type ButtonProps } from "./button";
@@ -7,8 +8,32 @@ import { Label } from "./label";
 import { Alert } from "./alert";
 import type { ActionState } from "@/lib/validation";
 
-export function SubmitButton({ children, pendingText = "Wird gespeichert …", ...props }: ButtonProps & { pendingText?: string }) {
-  const { pending } = useFormStatus();
+/**
+ * Wie useActionState – aber das Formular wird nach dem Absenden NICHT automatisch geleert.
+ * Bei Fehlern bleiben alle Eingaben stehen und müssen nur ergänzt werden.
+ * Verwendung: <form onSubmit={onSubmit}> … <SubmitButton pending={pending}> …
+ */
+export function useKeepingAction(action: (state: ActionState, fd: FormData) => Promise<ActionState>, opts: { resetOnSuccess?: boolean } = {}) {
+  const [state, dispatch, pending] = useActionState(action, undefined);
+  const form = React.useRef<HTMLFormElement | null>(null);
+  // Optional: nach ERFOLG leeren (z. B. Forum-Antwort, Passwortänderung)
+  React.useEffect(() => {
+    if (opts.resetOnSuccess && state?.ok) form.current?.reset();
+  }, [state, opts.resetOnSuccess]);
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    form.current = e.currentTarget;
+    // Der geklickte Button (z. B. „Speichern & weiter“ mit name/value) wird mitgesendet
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const fd = new FormData(e.currentTarget, submitter);
+    startTransition(() => dispatch(fd));
+  };
+  return [state, onSubmit, pending] as const;
+}
+
+export function SubmitButton({ children, pendingText = "Wird gespeichert …", pending: pendingProp, ...props }: ButtonProps & { pendingText?: string; pending?: boolean }) {
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   return (
     <Button type="submit" disabled={pending || props.disabled} aria-busy={pending} {...props}>
       {pending ? <Loader2 className="animate-spin" /> : null}

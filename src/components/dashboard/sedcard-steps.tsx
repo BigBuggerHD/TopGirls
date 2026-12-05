@@ -8,7 +8,7 @@ import {
   sendPhoneCodeAction, verifyPhoneCodeAction, submitForReviewAction, uploadProfileImageAction, uploadModelConsentAction,
   type PhoneCodeState,
 } from "@/actions/profiles";
-import { Field, FormMessage, SubmitButton } from "@/components/ui/form";
+import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/input";
 import { WEEKDAYS } from "@/lib/labels";
 import type { ActionState } from "@/lib/validation";
@@ -32,15 +32,16 @@ import { MEETING_FILTER_KEY, OUTCALL_PLACE_KEY, OUTCALL_VALUE } from "@/lib/meet
 type Action = (s: ActionState, fd: FormData) => Promise<ActionState>;
 
 function StepForm({ action, profileId, children, last = false }: { action: Action; profileId: string; children: (s: ActionState) => React.ReactNode; last?: boolean }) {
-  const [state, formAction] = useActionState(action, undefined);
+  // Eingaben bleiben bei Fehlern erhalten (kein automatisches Zurücksetzen des Formulars)
+  const [state, onSubmit, pending] = useKeepingAction(action);
   return (
-    <form action={formAction} className="space-y-5" noValidate>
+    <form onSubmit={onSubmit} className="space-y-5" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="profileId" value={profileId} />
       {children(state)}
       <div className="flex flex-wrap gap-3 border-t border-border pt-5">
-        <SubmitButton variant="outline">Speichern</SubmitButton>
-        {!last ? <SubmitButton name="continue" value="1">Speichern & weiter</SubmitButton> : null}
+        <SubmitButton variant="outline" pending={pending}>Speichern</SubmitButton>
+        {!last ? <SubmitButton name="continue" value="1" pending={pending}>Speichern & weiter</SubmitButton> : null}
       </div>
     </form>
   );
