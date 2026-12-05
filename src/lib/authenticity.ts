@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { sha256, randomToken } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { storage } from "@/lib/storage";
+import { db } from "@/lib/db";
 import { UploadError } from "@/lib/storage/images";
 
 /** Höchstgröße eines Echtheits-Videos (ca. 10 Sekunden reichen). */
@@ -45,4 +46,18 @@ export async function storeAuthPhoto(jpegDataUrl: string, profileId: string) {
   const key = `private/authenticity/${profileId}/foto-${randomUUID()}.jpg`;
   await storage().put(key, out, "image/jpeg");
   return key;
+}
+
+/** Echtheit bestätigen: Sedcard als echtheitsgeprüft markieren; Videos und Standortangaben werden gelöscht. */
+export async function confirmAuthenticity(profileId: string, reviewerId: string) {
+  const checks = await db.authenticityCheck.findMany({ where: { profileId } });
+  await Promise.all(checks.map((c) => (c.videoKey ? storage().delete(c.videoKey).catch(() => {}) : null)));
+  const now = new Date();
+  await db.$transaction([
+    db.profile.update({ where: { id: profileId }, data: { authenticityVerifiedAt: now, verified: true } }),
+    db.authenticityCheck.updateMany({
+      where: { profileId },
+      data: { status: "APPROVED", videoKey: null, videoMime: null, locationCity: null, locationKm: null, reviewerId, reviewedAt: now },
+    }),
+  ]);
 }

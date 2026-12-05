@@ -8,7 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
 import { storage } from "@/lib/storage";
 import { UploadError } from "@/lib/storage/images";
-import { newAuthLink, storeAuthPhoto } from "@/lib/authenticity";
+import { confirmAuthenticity, newAuthLink, storeAuthPhoto } from "@/lib/authenticity";
 
 export type AuthLinkState = { ok: boolean; message: string; url?: string };
 
@@ -56,16 +56,9 @@ export async function saveAuthenticityPhotoAction(profileId: string, jpegDataUrl
 export async function confirmAuthenticityAction(fd: FormData) {
   const mod = await requirePermission("moderation.profiles", "/admin");
   const id = String(fd.get("profileId") ?? "");
-  const p = await db.profile.findUnique({ where: { id }, include: { authenticityChecks: true } });
+  const p = await db.profile.findUnique({ where: { id }, select: { id: true, ownerId: true, stageName: true, notifyReview: true } });
   if (!p) return;
-  await Promise.all(p.authenticityChecks.map((c) => deleteKey(c.videoKey)));
-  await db.$transaction([
-    db.profile.update({ where: { id }, data: { authenticityVerifiedAt: new Date(), verified: true } }),
-    db.authenticityCheck.updateMany({
-      where: { profileId: id },
-      data: { status: "APPROVED", videoKey: null, videoMime: null, locationCity: null, locationKm: null, reviewerId: mod.id, reviewedAt: new Date() },
-    }),
-  ]);
+  await confirmAuthenticity(id, mod.id);
   await audit(mod.id, "authenticity.confirm", { type: "Profile", id });
   if (p.notifyReview) await notify(p.ownerId, "Echtheit bestätigt", `Die Echtheit von „${p.stageName}“ wurde bestätigt.`, `/dashboard/sedcards/${id}?schritt=7`);
   revalidatePath(`/admin/sedcards/${id}`);

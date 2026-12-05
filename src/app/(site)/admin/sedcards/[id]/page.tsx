@@ -3,16 +3,17 @@ import { notFound } from "next/navigation";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { DOC_TYPE, PROFILE_STATUS, REPORT_REASON, VERIFICATION_STATUS } from "@/lib/labels";
+import { PROFILE_STATUS, REPORT_REASON } from "@/lib/labels";
 import { ROLE_LABELS } from "@/lib/rbac";
 import { checkProfileText } from "@/lib/content-filter";
-import { reviewProfileAction, reviewVerificationAction } from "@/actions/admin";
+import { reviewAllAction } from "@/actions/admin";
+import { requiresModelConsent } from "@/lib/model-consent";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/input";
-import { AdminFlash, HiddenBack, inputCls } from "@/components/admin/ui";
-import { ImageReviewCard } from "@/components/admin/image-review";
+import { AdminFlash, HiddenBack } from "@/components/admin/ui";
+import { ReviewImageTile } from "@/components/admin/review-image-tile";
 import { AuthenticityReview } from "@/components/admin/authenticity-review";
 import { mediaUrl } from "@/lib/media";
 
@@ -35,6 +36,8 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
   const ownerProfiles = await db.profile.count({ where: { ownerId: p.ownerId } });
   const self = `/admin/sedcards/${id}`;
   const auth = p.authenticityChecks[0] ?? null;
+  const needsConsent = await requiresModelConsent(p);
+  const consentDoc = p.verifications[0] ?? null;
 
   return (
     <div>
@@ -62,12 +65,74 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
             <p className="mt-4 whitespace-pre-line rounded-lg bg-background-alt p-4 text-sm text-foreground/85">{p.description || "–"}</p>
             {p.attributes.length ? <p className="mt-3 text-xs text-muted">{p.attributes.map((a) => `${a.filter.label}${a.person === 2 ? " (Person 2)" : ""}: ${a.numberValue ?? (a.boolValue == null ? a.options.map((o) => o.option.label).join("/") : a.boolValue ? "Ja" : "Nein")}`).join(" · ")}</p> : null}
           </section>
-          <section className="rounded-xl border border-border bg-surface p-5">
-            <h2 className="mb-3 font-display text-xl text-white">Bilder ({p.images.length})</h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {p.images.map((img) => <ImageReviewCard key={img.id} img={img} back={self} />)}
+          {/* Gesamtprüfung: alles in einem Vorgang */}
+          <form action={reviewAllAction} className="space-y-6 rounded-xl border border-gold/40 bg-surface p-5">
+            <HiddenBack path="/admin/sedcards" />
+            <input type="hidden" name="profileId" value={p.id} />
+            <div>
+              <h2 className="font-display text-2xl text-white">Prüfung</h2>
+              <p className="text-xs text-subtle">Alles in einem Vorgang: Bilder, Echtheit &amp; Volljährigkeit{needsConsent ? ", Nachweis" : ""} und Entscheidung. Die Inhaberin erhält eine zusammengefasste Benachrichtigung.</p>
             </div>
-          </section>
+
+            <section className="space-y-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex size-6 items-center justify-center rounded-full bg-gold/15 text-xs text-gold">1</span> Bilder ({p.images.length})</h3>
+              {p.images.length ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                  {p.images.map((img) => (
+                    <ReviewImageTile key={img.id} img={{ id: img.id, thumb: mediaUrl(img.thumbKey)!, full: mediaUrl(img.storageKey)!, status: img.status, isCover: img.isCover, rejectReason: img.rejectReason, width: img.width, height: img.height }} />
+                  ))}
+                </div>
+              ) : <p className="text-sm text-warning">Keine Bilder hochgeladen.</p>}
+              <p className="text-xs text-subtle">Neue Bilder sind auf „OK“ vorbelegt. Ein Klick aufs Bild öffnet es groß.</p>
+            </section>
+
+            <section className="space-y-2 border-t border-border pt-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex size-6 items-center justify-center rounded-full bg-gold/15 text-xs text-gold">2</span> Echtheit &amp; Volljährigkeit</h3>
+              {p.authenticityVerifiedAt ? (
+                <p className="text-sm text-success">Bereits bestätigt am {formatDateTime(p.authenticityVerifiedAt)}.</p>
+              ) : (
+                <>
+                  <label className="flex items-start gap-3 rounded-lg border border-border bg-background-alt p-3 text-sm">
+                    <input type="checkbox" name="authenticity" className="mt-0.5 size-4 accent-[#F3C2C6]" />
+                    <span>Ich habe die Echtheit geprüft (Bilder{auth?.videoKey ? " und Echtheits-Video" : ""}) – die dargestellte Person ist volljährig.</span>
+                  </label>
+                  <p className="text-xs text-subtle">{auth?.videoKey ? "Das Echtheits-Video steht rechts; dort kannst du auch ein Standbild als Echtheitsfoto übernehmen." : auth ? "Echtheits-Link erstellt, aber noch kein Video eingegangen." : "Kein Echtheits-Video angefordert – Prüfung anhand der Bilder."}</p>
+                </>
+              )}
+            </section>
+
+            {needsConsent ? (
+              <section className="space-y-2 border-t border-border pt-5">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex size-6 items-center justify-center rounded-full bg-gold/15 text-xs text-gold">3</span> Nachweis der dargestellten Person</h3>
+                {!consentDoc ? (
+                  <p className="text-sm text-warning">Noch kein Nachweis hochgeladen – Freigabe nicht möglich.</p>
+                ) : consentDoc.status === "APPROVED" ? (
+                  <p className="text-sm text-success">Bereits bestätigt.</p>
+                ) : consentDoc.status === "PENDING" ? (
+                  <>
+                    {consentDoc.documentKey ? <a href={mediaUrl(consentDoc.documentKey)!} target="_blank" rel="noreferrer" className="text-sm text-gold underline">Nachweis öffnen</a> : null}
+                    <label className="flex items-start gap-3 rounded-lg border border-border bg-background-alt p-3 text-sm">
+                      <input type="checkbox" name="consent" className="mt-0.5 size-4 accent-[#F3C2C6]" />
+                      <span>Einwilligung und Altersnachweis geprüft und in Ordnung. Das Dokument wird danach gelöscht.</span>
+                    </label>
+                  </>
+                ) : (
+                  <p className="text-sm text-danger">Abgelehnt – es muss ein neuer Nachweis hochgeladen werden.</p>
+                )}
+              </section>
+            ) : null}
+
+            <section className="space-y-3 border-t border-border pt-5">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><span className="flex size-6 items-center justify-center rounded-full bg-gold/15 text-xs text-gold">{needsConsent ? 4 : 3}</span> Entscheidung</h3>
+              <Textarea name="reason" rows={2} placeholder="Begründung (Pflicht bei Zurückgeben/Sperren, wird der Inhaberin mitgeteilt)" />
+              <div className="flex flex-wrap gap-2">
+                <Button name="decision" value="approve">Alles freigeben &amp; veröffentlichen</Button>
+                <Button name="decision" value="reject" variant="secondary">Zur Überarbeitung zurückgeben</Button>
+                <Button name="decision" value="block" variant="destructive">Sperren</Button>
+              </div>
+              <p className="text-xs text-subtle">Abgelehnte Bilder werden auch beim Zurückgeben gespeichert. Ist das Anzeigebild abgelehnt, wird das erste freigegebene Bild zum Anzeigebild.</p>
+            </section>
+          </form>
         </div>
 
         <aside className="space-y-6">
@@ -78,26 +143,6 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
             <p>E-Mail bestätigt: {p.owner.emailVerifiedAt ? formatDate(p.owner.emailVerifiedAt) : "nein"}</p>
             <p>Sedcards des Kontos: {ownerProfiles}</p>
           </section>
-
-          {p.verifications.length ? (
-            <section className="rounded-xl border border-border bg-surface p-5 text-sm">
-              <h2 className="mb-3 font-display text-xl text-white">Nachweis der Person</h2>
-              {p.verifications.map((v) => (
-                <div key={v.id} className="mb-3 space-y-2">
-                  <p>{DOC_TYPE[v.docType]} · <Badge variant={v.status === "APPROVED" ? "success" : v.status === "REJECTED" ? "danger" : "warning"}>{VERIFICATION_STATUS[v.status]}</Badge></p>
-                  {v.documentKey ? <a href={mediaUrl(v.documentKey)!} target="_blank" rel="noreferrer" className="text-gold underline">Dokument öffnen</a> : <p className="text-xs text-subtle">Dokument nach Prüfung gelöscht.</p>}
-                  {v.status === "PENDING" ? (
-                    <form action={reviewVerificationAction} className="space-y-2">
-                      <HiddenBack path={self} />
-                      <input type="hidden" name="verificationId" value={v.id} />
-                      <input name="note" placeholder="Notiz / Ablehnungsgrund" className={`${inputCls} w-full`} />
-                      <div className="flex gap-2"><Button size="sm" name="decision" value="approve">Bestätigen</Button><Button size="sm" variant="destructive" name="decision" value="reject">Ablehnen</Button></div>
-                    </form>
-                  ) : null}
-                </div>
-              ))}
-            </section>
-          ) : null}
 
           <AuthenticityReview
             profileId={p.id}
@@ -111,21 +156,7 @@ export default async function AdminProfileDetail({ params, searchParams }: { par
             } : null}
           />
 
-          <section className="rounded-xl border border-gold/40 bg-surface p-5">
-            <h2 className="mb-3 font-display text-xl text-white">Entscheidung</h2>
-            {!p.authenticityVerifiedAt ? <p className="mb-3 text-xs text-warning">Freigabe erst möglich, wenn die Echtheit bestätigt ist.</p> : null}
-            <form action={reviewProfileAction} className="space-y-3">
-              <HiddenBack path="/admin/sedcards" />
-              <input type="hidden" name="profileId" value={p.id} />
-              <Textarea name="reason" rows={3} placeholder="Begründung (Pflicht bei Ablehnung/Sperrung, wird der Inhaberin mitgeteilt)" />
-              <div className="grid gap-2">
-                <Button name="decision" value="approve">Freigeben & veröffentlichen</Button>
-                <Button name="decision" value="reject" variant="secondary">Ablehnen (Überarbeitung möglich)</Button>
-                <Button name="decision" value="block" variant="destructive">Sperren</Button>
-              </div>
-            </form>
-            {p.status === "PUBLISHED" ? <Button asChild variant="link" className="mt-3"><Link href={`/profil/${p.slug}`}>Öffentliche Ansicht</Link></Button> : null}
-          </section>
+          {p.status === "PUBLISHED" ? <Button asChild variant="outline" className="w-full"><Link href={`/profil/${p.slug}`}>Öffentliche Ansicht</Link></Button> : null}
         </aside>
       </div>
     </div>

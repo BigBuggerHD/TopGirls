@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, MapPin } from "lucide-react";
-import { confirmAuthenticityAction, rejectAuthenticityAction, revokeAuthenticityAction, saveAuthenticityPhotoAction } from "@/actions/authenticity";
+import { rejectAuthenticityAction, revokeAuthenticityAction, saveAuthenticityPhotoAction } from "@/actions/authenticity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { inputCls } from "./ui";
@@ -50,9 +50,9 @@ export function AuthenticityReview({ profileId, verifiedAt, photoUrl, check, sed
 
   return (
     <section className="rounded-xl border border-border bg-surface p-5 text-sm">
-      <h2 className="mb-3 font-display text-xl text-white">Echtheit</h2>
+      <h2 className="mb-3 font-display text-xl text-white">Echtheits-Video</h2>
       <p className="mb-3">
-        {verifiedAt ? <Badge variant="success">Bestätigt am {verifiedAt}</Badge> : <Badge variant="warning">Noch nicht bestätigt – Pflicht für die Freigabe</Badge>}
+        {verifiedAt ? <Badge variant="success">Bestätigt am {verifiedAt}</Badge> : <Badge variant="warning">Echtheit noch nicht bestätigt</Badge>}
       </p>
 
       {check ? (
@@ -93,10 +93,7 @@ export function AuthenticityReview({ profileId, verifiedAt, photoUrl, check, sed
 
       <div className="space-y-2">
         {!verifiedAt ? (
-          <form action={confirmAuthenticityAction}>
-            <input type="hidden" name="profileId" value={profileId} />
-            <Button size="sm" className="w-full">Echtheit bestätigen</Button>
-          </form>
+          <p className="text-xs text-muted">Bestätigt wird in der Prüfung links (Schritt 2).</p>
         ) : (
           <form action={revokeAuthenticityAction}>
             <input type="hidden" name="profileId" value={profileId} />
@@ -111,7 +108,7 @@ export function AuthenticityReview({ profileId, verifiedAt, photoUrl, check, sed
             <p className="text-[11px] text-subtle">Der Link bleibt gültig – es kann ein neues Video aufgenommen werden.</p>
           </form>
         ) : null}
-        <p className="text-[11px] leading-relaxed text-subtle">Beim Bestätigen werden Video und Standort gelöscht; das Echtheitsfoto bleibt intern gespeichert.</p>
+        <p className="text-[11px] leading-relaxed text-subtle">Bei der Freigabe werden Video und Standort gelöscht; das Echtheitsfoto bleibt intern gespeichert.</p>
       </div>
     </section>
   );

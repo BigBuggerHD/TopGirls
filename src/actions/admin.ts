@@ -10,6 +10,7 @@ import { requirePermission } from "@/lib/auth/session";
 import type { Permission } from "@/lib/rbac";
 import { audit } from "@/lib/audit";
 import { requiresModelConsent } from "@/lib/model-consent";
+import { confirmAuthenticity } from "@/lib/authenticity";
 import { storage } from "@/lib/storage";
 import { getSettings, setSetting, DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
 import { creditTokens, debitTokens, InsufficientTokensError } from "@/lib/tokens";
@@ -34,21 +35,73 @@ async function notify(userId: string, title: string, body: string, link?: string
 
 // ───────────────────────── Sedcards & Bilder ─────────────────────────
 
-export async function reviewProfileAction(fd: FormData) {
+/**
+ * Gesamtprüfung in einem Vorgang: Bilder (je OK / Ablehnen / Sperren), Echtheit & Volljährigkeit,
+ * ggf. Nachweis der dargestellten Person und die Entscheidung über die Sedcard.
+ * Die Inhaberin erhält EINE zusammengefasste Benachrichtigung.
+ */
+export async function reviewAllAction(fd: FormData) {
   const mod = await guard("moderation.profiles");
   const id = str(fd, "profileId");
   const decision = str(fd, "decision"); // approve | reject | block
   const reason = str(fd, "reason").slice(0, 500) || null;
-  const p = await db.profile.findUnique({ where: { id }, include: { owner: true, images: true, category: true, verifications: { where: { docType: "MODEL_CONSENT" }, orderBy: { createdAt: "desc" }, take: 1 } } });
+  const self = `/admin/sedcards/${id}`;
+  const p = await db.profile.findUnique({
+    where: { id },
+    include: { owner: true, images: true, category: true, verifications: { where: { docType: "MODEL_CONSENT" }, orderBy: { createdAt: "desc" }, take: 1 } },
+  });
   if (!p) return back(fd, "/admin/sedcards", "fehler=nicht-gefunden");
   const settings = await getSettings();
 
+  // Bildentscheidungen einsammeln (img_<id> = approve | reject | ban)
+  const images = p.images.map((img) => {
+    const d = str(fd, `img_${img.id}`);
+    return { img, d: ["approve", "reject", "ban"].includes(d) ? d : img.status === "REJECTED" ? "reject" : "approve", r: str(fd, `imgreason_${img.id}`).slice(0, 300) || img.rejectReason?.replace("[SPERRE] ", "") || "Entspricht nicht den Richtlinien." };
+  });
+  const approvedAfter = images.filter((x) => x.d === "approve");
+  const newlyRejected = images.filter((x) => x.d !== "approve" && x.img.status !== "REJECTED");
+  const needsConsent = await requiresModelConsent(p);
+  const consent = p.verifications[0];
+  const authChecked = !!p.authenticityVerifiedAt || fd.get("authenticity") === "on";
+  const consentChecked = !needsConsent || consent?.status === "APPROVED" || (consent?.status === "PENDING" && fd.get("consent") === "on");
+
   if (decision === "approve") {
-    // Pflicht: Echtheit durch das Team bestätigt (Video oder Sichtung der Bilder)
-    if (!p.authenticityVerifiedAt) return back(fd, `/admin/sedcards/${id}`, "fehler=echtheit-fehlt");
-    const needsConsent = await requiresModelConsent(p);
-    if (needsConsent && p.verifications[0]?.status !== "APPROVED") return back(fd, `/admin/sedcards/${id}`, "fehler=nachweis-fehlt");
-    if (!p.images.some((i) => i.status === "APPROVED")) return back(fd, `/admin/sedcards/${id}`, "fehler=kein-bild-freigegeben");
+    if (!approvedAfter.length) return back(fd, self, "fehler=kein-bild-freigegeben");
+    if (!authChecked) return back(fd, self, "fehler=echtheit-fehlt");
+    if (!consentChecked) return back(fd, self, "fehler=nachweis-fehlt");
+  } else if (!reason) {
+    return back(fd, self, "fehler=begruendung-fehlt");
+  }
+
+  // 1) Bilder
+  for (const { img, d, r } of images) {
+    if (d === "approve") {
+      if (img.status !== "APPROVED") await db.profileImage.update({ where: { id: img.id }, data: { status: "APPROVED", rejectReason: null } });
+    } else {
+      await db.profileImage.update({ where: { id: img.id }, data: { status: "REJECTED", rejectReason: d === "ban" ? `[SPERRE] ${r}` : r } });
+      if (d === "ban") await db.profileImage.updateMany({ where: { sha256: img.sha256, id: { not: img.id } }, data: { status: "REJECTED", rejectReason: `[SPERRE] ${r}` } });
+    }
+  }
+  // Anzeigebild abgelehnt → erstes freigegebenes Bild wird Anzeigebild
+  const cover = images.find((x) => x.img.isCover);
+  if (cover && cover.d !== "approve" && approvedAfter[0]) {
+    await db.$transaction([
+      db.profileImage.updateMany({ where: { profileId: id }, data: { isCover: false } }),
+      db.profileImage.update({ where: { id: approvedAfter[0].img.id }, data: { isCover: true } }),
+    ]);
+  }
+
+  const imageNote = newlyRejected.length ? ` ${newlyRejected.length === 1 ? "1 Bild wurde" : `${newlyRejected.length} Bilder wurden`} nicht freigegeben: ${[...new Set(newlyRejected.map((x) => x.r))].join("; ")}.` : "";
+
+  if (decision === "approve") {
+    // 2) Echtheit & Volljährigkeit
+    if (!p.authenticityVerifiedAt) await confirmAuthenticity(id, mod.id);
+    // 3) Nachweis der dargestellten Person (Datenminimierung: Dokument danach löschen)
+    if (needsConsent && consent?.status === "PENDING") {
+      await db.identityVerification.update({ where: { id: consent.id }, data: { status: "APPROVED", reviewerId: mod.id, reviewedAt: new Date(), documentKey: null, selfieKey: null } });
+      for (const k of [consent.documentKey, consent.selfieKey]) if (k) await storage().delete(k).catch(() => {});
+    }
+    // 4) Veröffentlichen
     const now = new Date();
     await db.profile.update({
       where: { id },
@@ -59,18 +112,16 @@ export async function reviewProfileAction(fd: FormData) {
         slug: p.slug.startsWith("entwurf-") ? `${slugify(`${p.stageName}-${p.city}`)}-${id.slice(-4)}` : p.slug,
       },
     });
-    // Glocke nur, wenn in den Einstellungen der Sedcard „Freigabestatus“ aktiv ist (E-Mail wird immer gesendet)
-    if (p.notifyReview) await notify(p.ownerId, "Sedcard freigegeben", `„${p.stageName}“ ist jetzt online.`, `/dashboard/sedcards/${id}`);
+    if (p.notifyReview) await notify(p.ownerId, "Sedcard freigegeben", `„${p.stageName}“ ist jetzt online.${imageNote}`, `/dashboard/sedcards/${id}`);
     const m = mailTemplates.profileDecision(p.owner.displayName, p.stageName, true);
     await sendMail(p.owner.email, m.subject, m.html, m.text).catch(() => {});
   } else if (decision === "reject" || decision === "block") {
-    if (!reason) return back(fd, `/admin/sedcards/${id}`, "fehler=begruendung-fehlt");
     await db.profile.update({ where: { id }, data: { status: decision === "block" ? "BLOCKED" : "REJECTED", rejectionReason: reason, reviewedAt: new Date() } });
-    if (p.notifyReview) await notify(p.ownerId, decision === "block" ? "Sedcard gesperrt" : "Sedcard abgelehnt", `„${p.stageName}“: ${reason}`, `/dashboard/sedcards/${id}`);
-    const m = mailTemplates.profileDecision(p.owner.displayName, p.stageName, false, reason);
+    if (p.notifyReview) await notify(p.ownerId, decision === "block" ? "Sedcard gesperrt" : "Sedcard zur Überarbeitung zurückgegeben", `„${p.stageName}“: ${reason}${imageNote}`, `/dashboard/sedcards/${id}`);
+    const m = mailTemplates.profileDecision(p.owner.displayName, p.stageName, false, reason ?? undefined);
     await sendMail(p.owner.email, m.subject, m.html, m.text).catch(() => {});
   }
-  await audit(mod.id, `profile.${decision}`, { type: "Profile", id }, { reason });
+  await audit(mod.id, `profile.review.${decision}`, { type: "Profile", id }, { reason, images: images.map((x) => ({ id: x.img.id, d: x.d })), authenticity: authChecked, consent: needsConsent ? consentChecked : null });
   revalidatePath("/admin/sedcards");
   back(fd, "/admin/sedcards");
 }
