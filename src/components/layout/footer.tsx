@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 
 const cols = [
-  { title: "Entdecken", links: [["/frauen", "Frauen"], ["/online-inserate", "Online-Inserate"], ["/clubs", "Clubs"], ["/massagen", "Massagen"], ["/marktplatz", "Marktplatz"], ["/suche", "Suche"]] },
+  { title: "Entdecken", links: [["/frauen", "Frauen"], ["/online-inserate", "Online-Inserate"], ["/clubs", "Clubs"], ["/massagen", "Massagen"], ["/suche", "Suche"]] },
   { title: "Für Inserenten", links: [["/registrieren", "Konto erstellen"], ["/dashboard", "Dashboard"], ["/werbung", "Werbung & Preise"], ["/richtlinien", "Inserats-Richtlinien"]] },
   { title: "Rechtliches", links: [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/agb", "AGB"], ["/jugendschutz", "Jugendschutz"]] },
   { title: "Sicherheit", links: [["/melden", "Inhalt melden"], ["/hilfe", "Hilfe für Betroffene"], ["/richtlinien", "Community-Richtlinien"]] },

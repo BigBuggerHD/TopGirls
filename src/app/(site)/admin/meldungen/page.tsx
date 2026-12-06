@@ -25,7 +25,7 @@ async function targetPreview(r: Report): Promise<{ title: string; body?: string;
     }
     case "LISTING": {
       const l = await db.marketplaceListing.findUnique({ where: { id: r.targetId } });
-      return l ? { title: `Inserat „${l.title}“ (${l.status})`, body: l.description, link: `/marktplatz/${l.id}` } : { title: "Inserat nicht mehr vorhanden" };
+      return l ? { title: `Inserat „${l.title}“ (${l.status})`, body: l.description, link: `/dashboard/marktplatz/${l.id}` } : { title: "Inserat nicht mehr vorhanden" };
     }
     case "POST": {
       const p = await db.forumPost.findUnique({ where: { id: r.targetId }, include: { author: { select: { email: true } } } });

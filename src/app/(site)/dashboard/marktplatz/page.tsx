@@ -1,46 +1,70 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { runHousekeeping } from "@/lib/housekeeping";
 import { formatDate, formatEuro } from "@/lib/format";
-import { LISTING_STATUS } from "@/lib/labels";
-import { deleteListingAction } from "@/actions/marketplace";
 import { PageHeader, EmptyState } from "@/components/ui/page-header";
-import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { AdSlot } from "@/components/ads/ad-banner";
+import { MarketplaceTabs } from "@/components/marketplace/tabs";
+import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Meine Marktplatz-Inserate" };
+export const metadata = { title: "Marktplatz" };
 
-export default async function MyListingsPage({ searchParams }: { searchParams: Promise<{ gespeichert?: string }> }) {
-  const user = await requirePermission("marketplace.post");
+/** Marktplatz – nur für angemeldete Mitglieder (Inserenten), daher im Dashboard. */
+export default async function MarketplacePage({ searchParams }: { searchParams: Promise<{ kategorie?: string; q?: string; stadt?: string }> }) {
+  await requirePermission("marketplace.post", "/dashboard/marktplatz");
+  await runHousekeeping();
   const sp = await searchParams;
-  const listings = await db.marketplaceListing.findMany({ where: { ownerId: user.id }, include: { category: true }, orderBy: { updatedAt: "desc" } });
-  const add = <Button asChild><Link href="/dashboard/marktplatz/neu"><Plus /> Neues Inserat</Link></Button>;
+  const categories = await db.marketplaceCategory.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
+  const cat = categories.find((c) => c.slug === sp.kategorie);
+  const q = (sp.q ?? "").slice(0, 80);
+  const listings = await db.marketplaceListing.findMany({
+    where: {
+      status: "PUBLISHED", owner: { status: "ACTIVE" },
+      ...(cat ? { categoryId: cat.id } : {}),
+      ...(q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { description: { contains: q, mode: "insensitive" } }] } : {}),
+      ...(sp.stadt ? { city: { contains: sp.stadt.slice(0, 80), mode: "insensitive" } } : {}),
+    },
+    include: { category: true },
+    orderBy: { publishedAt: "desc" },
+    take: 60,
+  });
+  const base = "/dashboard/marktplatz";
   return (
     <div>
-      <PageHeader title="Marktplatz" description="Apartments, Stellenangebote und Geschäftsanzeigen für die Branche." actions={add} />
-      {sp.gespeichert ? <Alert variant="success" className="mb-6">Dein Inserat wurde gespeichert und zur Prüfung eingereicht.</Alert> : null}
-      {listings.length === 0 ? <EmptyState title="Noch keine Inserate" action={add} /> : (
-        <Table>
-          <THead><tr><TH>Titel</TH><TH>Kategorie</TH><TH>Preis</TH><TH>Status</TH><TH>Läuft bis</TH><TH /></tr></THead>
-          <TBody>
-            {listings.map((l) => (
-              <TR key={l.id}>
-                <TD className="font-medium text-white">{l.title}{l.status === "REJECTED" && l.moderationNote ? <p className="text-xs font-normal text-danger">{l.moderationNote}</p> : null}</TD>
-                <TD>{l.category.name}</TD>
-                <TD>{l.priceCents != null ? `${formatEuro(l.priceCents)} ${l.priceUnit ?? ""}` : "–"}</TD>
-                <TD><Badge variant={l.status === "PUBLISHED" ? "success" : l.status === "PENDING_REVIEW" ? "warning" : l.status === "REJECTED" || l.status === "REMOVED" ? "danger" : "default"}>{LISTING_STATUS[l.status]}</Badge></TD>
-                <TD>{formatDate(l.expiresAt)}</TD>
-                <TD className="flex justify-end gap-2">
-                  {l.status !== "REMOVED" ? <Button asChild size="sm" variant="outline"><Link href={`/dashboard/marktplatz/${l.id}`}>Bearbeiten</Link></Button> : null}
-                  <form action={deleteListingAction}><input type="hidden" name="id" value={l.id} /><Button size="sm" variant="ghost" className="text-danger">Löschen</Button></form>
-                </TD>
-              </TR>
-            ))}
-          </TBody>
-        </Table>
+      <PageHeader title="Marktplatz" description="Apartmentvermietung, Stellenanzeigen, Agenturangebote und weitere Geschäftsanzeigen – nur für Mitglieder sichtbar."
+        actions={<Button asChild><Link href={`${base}/neu`}><Plus /> Inserat aufgeben</Link></Button>} />
+      <MarketplaceTabs active="alle" />
+      <AdSlot location="MARKETPLACE_TOP" className="mb-6" />
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Link href={base} className={cn("rounded-full border px-3 py-1.5 text-xs", !cat ? "border-gold bg-gold/10 text-gold" : "border-border text-muted hover:text-foreground")}>Alle</Link>
+        {categories.map((c) => (
+          <Link key={c.id} href={`${base}?kategorie=${c.slug}`} className={cn("rounded-full border px-3 py-1.5 text-xs", cat?.id === c.id ? "border-gold bg-gold/10 text-gold" : "border-border text-muted hover:text-foreground")}>{c.name}</Link>
+        ))}
+      </div>
+      <form className="mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        {cat ? <input type="hidden" name="kategorie" value={cat.slug} /> : null}
+        <Input name="q" defaultValue={q} placeholder="Suchbegriff" aria-label="Suchbegriff" />
+        <Input name="stadt" defaultValue={sp.stadt ?? ""} placeholder="Stadt" aria-label="Stadt" />
+        <Button type="submit">Suchen</Button>
+      </form>
+      {listings.length === 0 ? <EmptyState title="Keine Inserate gefunden" /> : (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {listings.map((l) => (
+            <Link key={l.id} href={`${base}/${l.id}`} className="rounded-xl border border-border bg-surface p-5 transition-colors hover:border-gold/50">
+              <p className="text-[11px] uppercase tracking-wider text-gold">{l.category.name}</p>
+              <p className="mt-2 font-display text-2xl text-white">{l.title}</p>
+              <p className="mt-2 line-clamp-2 text-sm text-muted">{l.description}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-subtle">
+                <span className="flex items-center gap-1"><MapPin className="size-3" /> {l.city} · {formatDate(l.publishedAt)}</span>
+                {l.priceCents != null ? <span className="text-sm text-gold">{formatEuro(l.priceCents)} {l.priceUnit}</span> : null}
+              </div>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

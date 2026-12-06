@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { requirePermission } from "@/lib/auth/session";
 import { can, ROLE_LABELS } from "@/lib/rbac";
 import { db } from "@/lib/db";
@@ -8,7 +9,9 @@ import { SideNav, type NavItem } from "@/components/dashboard/sidebar";
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const user = await requirePermission("dashboard.access");
+  // Rücksprung nach dem Login: die ursprünglich aufgerufene Dashboard-Seite (von der Middleware gesetzt)
+  const here = (await headers()).get("x-pathname") ?? "";
+  const user = await requirePermission("dashboard.access", here.startsWith("/dashboard") ? here : "/dashboard");
   const [unreadConvs, unreadNotes] = await Promise.all([
     countUnreadConversations(user.id),
     db.notification.count({ where: { userId: user.id, readAt: null } }),

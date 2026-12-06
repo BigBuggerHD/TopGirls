@@ -32,12 +32,12 @@ export async function saveListingAction(_: ActionState, fd: FormData): Promise<A
   } else {
     await db.marketplaceListing.create({ data: { ...data, ownerId: user.id } });
   }
-  revalidatePath("/dashboard/marktplatz");
-  redirect("/dashboard/marktplatz?gespeichert=1");
+  revalidatePath("/dashboard/marktplatz", "layout");
+  redirect("/dashboard/marktplatz/meine?gespeichert=1");
 }
 
 export async function deleteListingAction(fd: FormData) {
   const user = await requirePermission("marketplace.post");
   await db.marketplaceListing.deleteMany({ where: { id: String(fd.get("id")), ownerId: user.id } });
-  revalidatePath("/dashboard/marktplatz");
+  revalidatePath("/dashboard/marktplatz", "layout");
 }

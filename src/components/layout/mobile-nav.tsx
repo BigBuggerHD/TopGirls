@@ -12,7 +12,6 @@ const NAV = [
   { href: "/online-inserate", label: "Online-Inserate" },
   { href: "/clubs", label: "Clubs" },
   { href: "/massagen", label: "Massagen" },
-  { href: "/marktplatz", label: "Marktplatz" },
   { href: "/suche", label: "Suche" },
 ];
 
