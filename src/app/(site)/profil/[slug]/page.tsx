@@ -131,15 +131,16 @@ export default async function ProfilePage({ params }: Params) {
 
           <div className="gold-hairline my-8" />
 
+          {/* Handy/Tablet: Über mich → Kontakt → Eigenschaften; am PC steht der Kontakt rechts daneben */}
           <div className="grid gap-8 xl:grid-cols-[1fr_280px]">
-            <div className="space-y-8">
-              <section>
+            <div className="max-xl:contents xl:space-y-8">
+              <section className="max-xl:order-1">
                 <h2 className="mb-3 font-display text-2xl text-white">Über mich</h2>
                 <div className="whitespace-pre-line text-sm leading-relaxed text-foreground/85">{p.description}</div>
               </section>
 
               {traits.length ? (
-                <section>
+                <section className="max-xl:order-3">
                   <h2 className="mb-3 font-display text-2xl text-white">Eigenschaften</h2>
                   {duo ? (
                     <FadeCollapse alignToId="sedcard-anzeigebild">
@@ -175,7 +176,7 @@ export default async function ProfilePage({ params }: Params) {
               ) : null}
             </div>
 
-            <aside className="space-y-4">
+            <aside className="space-y-4 max-xl:order-2">
               <div className="rounded-xl border border-border bg-surface p-5">
                 <p className="mb-4 font-display text-xl text-white">Kontakt</p>
                 <div className="space-y-2">
