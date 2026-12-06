@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AlertTriangle, ArrowRight, Coins, Eye, FileText, MousePointerClick } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -14,6 +15,8 @@ import { ResendVerificationButton } from "@/components/dashboard/resend-verifica
 
 export default async function DashboardHome({ searchParams }: { searchParams: Promise<{ willkommen?: string }> }) {
   const user = await requireUser();
+  // Team-Konten (Admin/Moderation) landen in der Verwaltung
+  if (can(user.role, "moderation.access")) redirect("/admin");
   const sp = await searchParams;
   const [profiles, notifications] = await Promise.all([
     db.profile.findMany({ where: { ownerId: user.id }, select: { id: true, stageName: true, status: true }, orderBy: { updatedAt: "desc" } }),

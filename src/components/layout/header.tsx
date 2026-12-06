@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, LayoutDashboard, Shield } from "lucide-react";
+import { Bell, LayoutDashboard } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -38,11 +38,6 @@ export async function Header() {
         <div className="flex items-center gap-2">
           {user ? (
             <>
-              {staff ? (
-                <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
-                  <Link href="/admin" aria-label="Verwaltung"><Shield /></Link>
-                </Button>
-              ) : null}
               <Button asChild variant="ghost" size="icon" className="relative">
                 <Link href="/dashboard/benachrichtigungen" aria-label={`Benachrichtigungen (${unread} ungelesen)`}>
                   <Bell />
@@ -50,7 +45,8 @@ export async function Header() {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
-                <Link href="/dashboard"><LayoutDashboard /> Dashboard</Link>
+                {/* Team (Admin/Moderation): „Dashboard“ führt in die Verwaltung */}
+                <Link href={staff ? "/admin" : "/dashboard"}><LayoutDashboard /> Dashboard</Link>
               </Button>
               <UserMenu name={user.displayName} email={user.email} tokens={user.tokenBalance} isStaff={!!staff} />
             </>
@@ -60,7 +56,7 @@ export async function Header() {
               <Button asChild size="sm"><Link href="/registrieren">Registrieren</Link></Button>
             </div>
           )}
-          <MobileNav loggedIn={!!user} />
+          <MobileNav loggedIn={!!user} staff={!!staff} />
         </div>
       </div>
     </header>

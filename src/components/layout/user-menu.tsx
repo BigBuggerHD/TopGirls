@@ -25,9 +25,8 @@ export function UserMenu({ name, email, tokens, isStaff }: { name: string; email
             <p className="mt-2 flex items-center gap-1.5 text-xs text-gold"><Coins className="size-3.5" /> {tokens.toLocaleString("de-DE")} Token</p>
           </div>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          <DropdownMenu.Item asChild><Link href="/dashboard" className={item}><User className="size-4" /> Dashboard</Link></DropdownMenu.Item>
+          <DropdownMenu.Item asChild><Link href={isStaff ? "/admin" : "/dashboard"} className={item}><User className="size-4" /> Dashboard</Link></DropdownMenu.Item>
           <DropdownMenu.Item asChild><Link href="/dashboard/einstellungen" className={item}><Settings className="size-4" /> Kontoeinstellungen</Link></DropdownMenu.Item>
-          {isStaff ? <DropdownMenu.Item asChild><Link href="/admin" className={item}><Settings className="size-4" /> Verwaltung</Link></DropdownMenu.Item> : null}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item className={item} onSelect={() => logoutForm.current?.requestSubmit()}>
             <LogOut className="size-4" /> Abmelden

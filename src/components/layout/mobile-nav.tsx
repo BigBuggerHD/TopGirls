@@ -16,7 +16,7 @@ const NAV = [
   { href: "/suche", label: "Suche" },
 ];
 
-export function MobileNav({ loggedIn }: { loggedIn: boolean }) {
+export function MobileNav({ loggedIn, staff = false }: { loggedIn: boolean; staff?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -33,7 +33,7 @@ export function MobileNav({ loggedIn }: { loggedIn: boolean }) {
           <div className="mt-6 grid grid-cols-2 gap-3">
             {loggedIn ? (
               <>
-                <Button asChild><Link href="/dashboard" onClick={() => setOpen(false)}>Dashboard</Link></Button>
+                <Button asChild><Link href={staff ? "/admin" : "/dashboard"} onClick={() => setOpen(false)}>Dashboard</Link></Button>
                 <form action={logoutAction}><Button type="submit" variant="outline" className="w-full">Abmelden</Button></form>
               </>
             ) : (
