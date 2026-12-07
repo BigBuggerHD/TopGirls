@@ -22,7 +22,8 @@
   --color-warning: #e0b45c;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
+  /* Test: Überschriften in Inter. Vorher (siehe docs/DESIGN-VERSIONEN.md): var(--font-cormorant), ui-serif, Georgia, serif */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
