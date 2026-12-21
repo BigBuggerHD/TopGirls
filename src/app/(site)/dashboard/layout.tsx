@@ -5,6 +5,7 @@ import { can, ROLE_LABELS } from "@/lib/rbac";
 import { db } from "@/lib/db";
 import { countUnreadConversations } from "@/lib/queries/messages";
 import { SideNav, type NavItem } from "@/components/dashboard/sidebar";
+import { InstallAppButton } from "@/components/pwa/install-button";
 
 export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
@@ -42,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             {can(user.role, "tokens.buy") ? <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"> {user.tokenBalance.toLocaleString("de-DE")} Token</p> : null}
           </div>
           <SideNav title="Dashboard-Navigation" items={items.filter((i) => i.show).map(({ show: _s, ...i }) => i)} />
+          <InstallAppButton />
         </aside>
         <div className="min-w-0">{children}</div>
       </div>

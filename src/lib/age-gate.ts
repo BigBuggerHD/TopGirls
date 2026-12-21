@@ -69,6 +69,10 @@ export function isAgeGateExempt(pathname: string): boolean {
     pathname === "/sitemap.xml" ||
     pathname === "/favicon.ico" ||
     pathname === "/icon.svg" ||
+    // Web-App: Manifest, Service Worker und Symbole lädt der Browser ohne Cookies
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/icons/") ||
     pathname.startsWith("/api/age-gate") ||
     /^\/api\/payments\/[a-z-]+\/webhook$/.test(pathname) ||
     pathname === "/api/cron" || // Wartung per externem Cron-Dienst (geschützt durch CRON_SECRET)
