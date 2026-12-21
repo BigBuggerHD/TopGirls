@@ -66,7 +66,7 @@ export default async function AdminReports({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageHeader title="Meldungen" description="Melde- und Abhilfeverfahren (DSA). Meldungen zu Minderjährigkeit und Zwang haben höchste Priorität." />
+      <PageHeader title="Meldungen" description="Melde- und Abhilfeverfahren (DSA). Meldungen werden nach Dringlichkeit sortiert und führen nie automatisch zu einer Sperrung." />
       <AdminFlash sp={sp} />
       <div className="mb-4 flex gap-1">
         <Link href="?status=offen" className={cn("rounded-full px-3 py-1.5 text-xs", open ? "bg-gold/15 text-gold" : "text-muted")}>Offen</Link>

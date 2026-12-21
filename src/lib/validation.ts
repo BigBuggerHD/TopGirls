@@ -80,7 +80,8 @@ export const listingSchema = z.object({
 export const reportSchema = z.object({
   targetType: z.enum(["PROFILE", "IMAGE", "LISTING", "THREAD", "POST", "MESSAGE", "USER", "AD"]),
   targetId: z.string().min(1).max(60),
-  reason: z.enum(["MINOR", "COERCION", "FRAUD", "IDENTITY_MISUSE", "NON_CONSENSUAL_IMAGE", "PERSONAL_DATA", "DEFAMATION", "ILLEGAL_CONTENT", "SPAM", "OTHER"]),
+  // Nur diese Gründe sind meldbar (ältere Gründe bleiben in bestehenden Meldungen lesbar)
+  reason: z.enum(["NON_CONSENSUAL_IMAGE", "IDENTITY_MISUSE", "SPAM", "OTHER"], { errorMap: () => ({ message: "Bitte wähle einen Grund." }) }),
   details: trimmed(10, 3000, "Bitte beschreibe den Sachverhalt (mind. 10 Zeichen)."),
   reporterEmail: z.string().trim().email("Ungültige E-Mail-Adresse.").optional().or(z.literal("").transform(() => undefined)),
 });

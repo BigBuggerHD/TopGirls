@@ -5,15 +5,10 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
 import { Input, Select, Textarea } from "@/components/ui/input";
 
+/** Meldegründe – bewusst wenige, um Missbrauch (Trolle) zu vermeiden. Eine Meldung führt nie automatisch zur Sperrung. */
 const REASONS: [string, string][] = [
-  ["MINOR", "Verdacht auf Minderjährigkeit"],
-  ["COERCION", "Verdacht auf Zwang oder Menschenhandel"],
-  ["NON_CONSENSUAL_IMAGE", "Bild ohne Einwilligung veröffentlicht"],
-  ["IDENTITY_MISUSE", "Identitätsmissbrauch / Fake-Profil"],
-  ["FRAUD", "Betrug"],
-  ["PERSONAL_DATA", "Veröffentlichung privater Daten"],
-  ["DEFAMATION", "Unbelegte Anschuldigung"],
-  ["ILLEGAL_CONTENT", "Sonstiger rechtswidriger Inhalt"],
+  ["NON_CONSENSUAL_IMAGE", "Bild ohne Einwilligung"],
+  ["IDENTITY_MISUSE", "Fake-Profil"],
   ["SPAM", "Spam / Werbung"],
   ["OTHER", "Sonstiges"],
 ];
@@ -41,7 +36,7 @@ export function ReportForm({ targetType, targetId, loggedIn }: { targetType: str
           <Input id="reporterEmail" name="reporterEmail" type="email" />
         </Field>
       ) : null}
-      <p className="text-xs text-subtle">Bei akuter Gefahr wende dich bitte sofort an die Polizei (110). Hilfe für Betroffene von Menschenhandel findest du auf unserer Seite „Hilfe für Betroffene“.</p>
+      <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-medium text-danger">Bei akuter Gefahr wende dich sofort an die Polizei (110).</p>
       <SubmitButton className="w-full" pending={pending} pendingText="Wird gesendet …">Meldung absenden</SubmitButton>
     </form>
   );

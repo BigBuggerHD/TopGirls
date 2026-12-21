@@ -28,7 +28,7 @@ export const DOC_TYPE: Record<VerificationDocType, string> = {
 };
 export const REPORT_REASON: Record<ReportReason, string> = {
   MINOR: "Verdacht auf Minderjährigkeit", COERCION: "Verdacht auf Zwang oder Menschenhandel", FRAUD: "Betrug",
-  IDENTITY_MISUSE: "Identitätsmissbrauch / Fake-Profil", NON_CONSENSUAL_IMAGE: "Bild ohne Einwilligung veröffentlicht",
+  IDENTITY_MISUSE: "Fake-Profil", NON_CONSENSUAL_IMAGE: "Bild ohne Einwilligung veröffentlicht",
   PERSONAL_DATA: "Veröffentlichung privater Daten", DEFAMATION: "Unbelegte Anschuldigung", ILLEGAL_CONTENT: "Sonstiger rechtswidriger Inhalt",
   SPAM: "Spam / Werbung", OTHER: "Sonstiges",
 };

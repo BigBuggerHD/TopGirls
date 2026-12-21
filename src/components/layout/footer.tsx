@@ -33,7 +33,7 @@ export function Footer() {
       <div className="border-t border-border">
         <div className="container-page flex flex-col gap-2 py-6 text-xs text-subtle sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} Top Girls. Alle Rechte vorbehalten.</p>
-          <p>Hinweise auf Zwang, Ausbeutung oder Minderjährigkeit? <Link href="/melden" className="text-gold hover:underline">Jetzt vertraulich melden</Link></p>
+          <p>Verstoß oder Fake-Profil entdeckt? <Link href="/melden" className="text-gold hover:underline">Jetzt vertraulich melden</Link></p>
         </div>
       </div>
     </footer>

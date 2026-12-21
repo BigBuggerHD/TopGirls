@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageFromBirthDate, parseEuroToCents, passwordSchema, registerSchema } from "@/lib/validation";
+import { ageFromBirthDate, parseEuroToCents, passwordSchema, registerSchema, reportSchema } from "@/lib/validation";
 import { formatDate, formatEuro } from "@/lib/format";
 import { safeRedirectPath, slugify } from "@/lib/utils";
 
@@ -38,5 +38,13 @@ describe("Formatierung & Hilfsfunktionen", () => {
     expect(safeRedirectPath("//evil.com")).toBe("/");
     expect(safeRedirectPath("https://evil.com")).toBe("/");
     expect(safeRedirectPath("/dashboard")).toBe("/dashboard");
+  });
+});
+
+describe("Meldungen", () => {
+  const base = { targetType: "PROFILE", targetId: "abc", details: "Ausreichend lange Beschreibung." };
+  it("erlaubt nur die vier Meldegründe", () => {
+    for (const reason of ["NON_CONSENSUAL_IMAGE", "IDENTITY_MISUSE", "SPAM", "OTHER"]) expect(reportSchema.safeParse({ ...base, reason }).success).toBe(true);
+    for (const reason of ["MINOR", "COERCION", "FRAUD", "DEFAMATION"]) expect(reportSchema.safeParse({ ...base, reason }).success).toBe(false);
   });
 });

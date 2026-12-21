@@ -8,8 +8,8 @@ import { REPORT_PRIORITY } from "@/lib/labels";
 
 /**
  * Melde-/Abhilfeverfahren (Art. 16 DSA). Auch ohne Konto möglich.
- * Meldungen zu Minderjährigkeit/Zwang erhalten höchste Priorität; betroffene Sedcards werden
- * bei solchen Meldungen sofort vorläufig vom Netz genommen, bis die Moderation entschieden hat.
+ * Meldbar sind: Bild ohne Einwilligung, Fake-Profil, Spam/Werbung, Sonstiges.
+ * Meldungen führen nie automatisch zur Sperrung – die Moderation entscheidet nach Prüfung.
  */
 export async function submitReportAction(_: ActionState, formData: FormData): Promise<ActionState> {
   const ip = (await getClientIp()) ?? "unknown";
@@ -26,11 +26,6 @@ export async function submitReportAction(_: ActionState, formData: FormData): Pr
     },
   });
 
-  if ((d.reason === "MINOR" || d.reason === "COERCION" || d.reason === "NON_CONSENSUAL_IMAGE") && d.targetType === "PROFILE") {
-    await db.profile.updateMany({ where: { id: d.targetId, status: "PUBLISHED" }, data: { status: "PENDING_REVIEW", rejectionReason: "Vorläufig deaktiviert wegen einer Meldung – Prüfung läuft." } });
-  }
-  if (d.reason === "NON_CONSENSUAL_IMAGE" && d.targetType === "IMAGE") {
-    await db.profileImage.updateMany({ where: { id: d.targetId }, data: { status: "PENDING" } });
-  }
+  // Keine automatische Sperrung oder Deaktivierung: jede Meldung wird zuerst vom Team geprüft.
   return { ok: true, message: "Vielen Dank. Deine Meldung ist eingegangen und wird vorrangig geprüft." };
 }

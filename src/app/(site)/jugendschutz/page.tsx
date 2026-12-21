@@ -12,7 +12,7 @@ export default function Page() {
         <li>Kennzeichnung mit dem RTA-Label für Jugendschutzprogramme und Filtersoftware.</li>
         <li>Verbot pornografischer Inhalte; manuelle Prüfung aller Bilder und Sedcards vor der Veröffentlichung.</li>
         <li>Verpflichtende Echtheitsprüfung jeder Sedcard vor der Veröffentlichung (Sichtung der Bilder bzw. kurzes Echtheits-Video); bei Agenturprofilen zusätzlich Altersnachweis und Einwilligung jeder dargestellten Person.</li>
-        <li>Automatische Sperre von Begriffen, die auf Minderjährigkeit hindeuten; sofortige Deaktivierung gemeldeter Profile bei Verdacht.</li>
+        <li>Automatische Sperre von Begriffen, die auf Minderjährigkeit hindeuten; Prüfung gemeldeter Profile durch unser Team.</li>
         <li>Benannte/r Jugendschutzbeauftragte/r: [Name, Kontakt].</li>
       </ul>
       <h2>Wichtiger Hinweis</h2>
