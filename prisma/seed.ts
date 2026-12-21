@@ -151,7 +151,7 @@ async function main() {
   const o = (...labels: string[]): [string, string][] => labels.map((l) => [l.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), l]);
   const filterData: F[] = [
     { key: "geschlecht", label: "Geschlecht", type: "SELECT", cats: ["frauen"], options: o("Mann", "Frau", "Trans"), sort: 1, perPerson: true },
-    { key: "orientierung", label: "Orientierung", type: "SELECT", cats: ["frauen"], options: [["hetero", "Heterosexuell"], ["homosexuell", "Homosexuell"], ["bi", "Bisexuell"], ["pansexuell", "Pansexuell"], ["asexuell", "Asexuell"], ["keine-angabe", "keine Angaben"]], sort: 2, perPerson: true },
+    { key: "orientierung", label: "Orientierung", type: "SELECT", cats: ["frauen"], options: [["hetero", "Heterosexuell"], ["homosexuell", "Homosexuell"], ["bi", "Bisexuell"], ["pansexuell", "Pansexuell"], ["keine-angabe", "keine Angaben"]], sort: 2, perPerson: true },
     { key: "koerpergroesse", label: "Größe", type: "NUMBER", unit: "cm", min: 140, max: 210, cats: ["frauen"], sort: 3, perPerson: true },
     { key: "bh_umfang", label: "BH-Umfang", type: "SELECT", cats: ["frauen"], options: Array.from({ length: 11 }, (_, i) => [String(60 + i * 5), String(60 + i * 5)] as [string, string]), sort: 4, perPerson: true, showInSearch: false },
     { key: "koerbchengroesse", label: "Cup-Größe", type: "SELECT", cats: ["frauen"], options: o("A", "B", "C", "D", "DD", "E", "F", "G", "H"), sort: 5, perPerson: true },
