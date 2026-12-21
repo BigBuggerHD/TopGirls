@@ -35,10 +35,10 @@ type Action = (s: ActionState, fd: FormData) => Promise<ActionState>;
 function StepForm({ action, profileId, children, last = false }: { action: Action; profileId: string; children: (s: ActionState) => React.ReactNode; last?: boolean }) {
   // Eingaben bleiben bei Fehlern erhalten (kein automatisches Zurücksetzen des Formulars)
   const [state, onSubmit, pending] = useKeepingAction(action);
-  // Warnung beim Verlassen mit nicht gespeicherten Änderungen
+  // Wechsel zu einem anderen Schritt: automatisch speichern; Assistent verlassen: Warnung bei nicht gespeicherten Änderungen
   const form = useRef<HTMLFormElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
-  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit(saveButton.current ?? undefined) });
+  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit(saveButton.current ?? undefined), autoSave: (url) => url.pathname === window.location.pathname });
   return (
     <form ref={form} onSubmit={onSubmit} className="space-y-5" noValidate>
       {guard.dialog}

@@ -18,12 +18,17 @@ function snapshot(form: HTMLFormElement | null): string {
  * Geändert = aktueller Formularinhalt weicht vom zuletzt gespeicherten Stand ab.
  * Im Dialog: „Speichern & verlassen“ (`save` sendet das Formular ab; nach Erfolg geht es weiter),
  * „Ohne Speichern verlassen“ oder weiter bearbeiten.
+ * `autoSave(url)`: Für solche Ziele (z. B. anderer Schritt des Assistenten) wird ohne Rückfrage
+ * gespeichert und nach Erfolg weitergegangen; bei Fehlern bleibt man stehen und sieht die Meldungen.
  */
-export function useUnsavedGuard(form: React.RefObject<HTMLFormElement | null>, opts: { result: { ok?: boolean } | undefined | null; save: () => void }) {
+export function useUnsavedGuard(form: React.RefObject<HTMLFormElement | null>, opts: { result: { ok?: boolean } | undefined | null; save: () => void; autoSave?: (url: URL) => boolean }) {
   const router = useRouter();
   const saved = React.useRef<string | null>(null);
   const [leaveTo, setLeaveTo] = React.useState<string | null>(null);
   const [saveThenLeave, setSaveThenLeave] = React.useState<string | null>(null);
+  const saveRef = React.useRef(opts.save);
+  const autoSaveRef = React.useRef(opts.autoSave);
+  React.useEffect(() => { saveRef.current = opts.save; autoSaveRef.current = opts.autoSave; });
 
   // Ausgangsstand kurz nach dem Laden merken (Auswahlfelder setzen ihre Werte erst nach dem ersten Rendern)
   React.useEffect(() => {
@@ -52,7 +57,9 @@ export function useUnsavedGuard(form: React.RefObject<HTMLFormElement | null>, o
       if (!isDirty()) return;
       e.preventDefault();
       e.stopPropagation(); // verhindert auch die Navigation von Next.js-Links
-      setLeaveTo(url.origin === location.origin ? url.pathname + url.search + url.hash : url.href);
+      const to = url.origin === location.origin ? url.pathname + url.search + url.hash : url.href;
+      if (autoSaveRef.current?.(url)) { setSaveThenLeave(to); saveRef.current(); return; }
+      setLeaveTo(to);
     };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (!isDirty()) return;
