@@ -17,6 +17,7 @@ import { dayLabel, dayMode, hasAnyAvailability, type Availability } from "@/lib/
 import { Gallery } from "@/components/profiles/gallery";
 import { ContactReveal } from "@/components/profiles/contact-reveal";
 import { OnlineBadge } from "@/components/profiles/online-badge";
+import { AvailableNowBadge } from "@/components/profiles/available-now-badge";
 import { FadeCollapse } from "@/components/profiles/fade-collapse";
 import { publicLocation } from "@/lib/districts";
 import { ReportDialog } from "@/components/report/report-dialog";
@@ -115,6 +116,7 @@ export default async function ProfilePage({ params }: Params) {
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
+            <AvailableNowBadge availability={p.availability} />
             <OnlineBadge lastSeen={p.showOnlineStatus ? p.owner.lastSeenAt?.toISOString() : null} className="rounded-full border border-success/30 bg-success/10 px-2.5 py-1" />
             {p.verified ? <Badge variant="success"><BadgeCheck className="size-3" /> Echtheit geprüft</Badge> : null}
             <Badge>{p.category.name}</Badge>

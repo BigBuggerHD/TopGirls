@@ -3,6 +3,7 @@ import { formatPhone, normalizePhone } from "@/lib/phone";
 import { publicLocation } from "@/lib/districts";
 import { parsePrices } from "@/lib/prices";
 import { cleanLanguages } from "@/lib/languages";
+import { isAvailableNow } from "@/lib/availability";
 import { normalizeTelegramUsername, telegramLink, whatsappLink } from "@/lib/messenger";
 
 describe("Telefonnummer", () => {
@@ -74,5 +75,32 @@ describe("Sprachen", () => {
     expect(cleanLanguages(["Spanisch", "Deutsch", "Klingonisch"])).toEqual(["Deutsch", "Spanisch"]);
     expect(cleanLanguages(["Niederländisch", "Deutsch"], ["Niederländisch"])).toEqual(["Deutsch", "Niederländisch"]);
     expect(cleanLanguages(["Deutsch", "Englisch", "Russisch", "Ukrainisch", "Französisch", "Italienisch"])).toHaveLength(5);
+  });
+});
+
+describe("Jetzt verfügbar", () => {
+  // Hilfsfunktion: Zeitpunkt in deutscher Zeit (Dezember = MEZ, UTC+1)
+  const at = (iso: string) => new Date(`${iso}+01:00`);
+  const a = {
+    mo: { active: true, mode: "time" as const, from: "10:00", to: "18:00" },
+    di: { active: true, mode: "time" as const, from: "22:00", to: "02:00" },
+    mi: { active: false },
+    do: { active: true, mode: "allday" as const },
+    fr: { active: true, mode: "arrange" as const },
+  };
+  it("feste Uhrzeiten", () => {
+    expect(isAvailableNow(a, at("2026-12-21T12:00:00"))).toBe(true); // Montag 12:00
+    expect(isAvailableNow(a, at("2026-12-21T18:00:00"))).toBe(false); // Ende exklusiv
+    expect(isAvailableNow(a, at("2026-12-21T09:59:00"))).toBe(false);
+  });
+  it("über Mitternacht", () => {
+    expect(isAvailableNow(a, at("2026-12-22T23:30:00"))).toBe(true); // Dienstag 23:30
+    expect(isAvailableNow(a, at("2026-12-23T01:30:00"))).toBe(true); // Mittwoch 01:30 (Rest von Dienstag)
+    expect(isAvailableNow(a, at("2026-12-23T02:30:00"))).toBe(false);
+  });
+  it("ganztägig und nach Absprache", () => {
+    expect(isAvailableNow(a, at("2026-12-24T03:00:00"))).toBe(true); // Donnerstag ganztägig
+    expect(isAvailableNow(a, at("2026-12-25T12:00:00"))).toBe(false); // Freitag: Uhrzeit nach Absprache
+    expect(isAvailableNow(null, at("2026-12-21T12:00:00"))).toBe(false);
   });
 });

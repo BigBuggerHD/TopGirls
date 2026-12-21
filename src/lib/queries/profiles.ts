@@ -27,6 +27,7 @@ export const cardSelect = {
   id: true, slug: true, stageName: true, headline: true, city: true, age: true, age2: true, profileType: true, verified: true,
   premiumUntil: true, highlightUntil: true, sponsoredUntil: true,
   showOnlineStatus: true, owner: { select: { lastSeenAt: true } },
+  availability: true, // für „Jetzt verfügbar“
   category: { select: { name: true, slug: true } },
   images: { where: { status: "APPROVED" }, orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }], take: 1, select: { thumbKey: true } },
   // Für Incall/Outcall-Symbole (siehe src/lib/meeting.ts)

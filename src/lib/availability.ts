@@ -28,3 +28,44 @@ export function dayLabel(d: DayAvailability | undefined): string {
 export function hasAnyAvailability(a: Availability | null | undefined): boolean {
   return !!a && Object.values(a).some((d) => d?.active);
 }
+
+const DAY_KEYS = ["mo", "di", "mi", "do", "fr", "sa", "so"] as const;
+const toMinutes = (t?: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t ?? "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/** Wochentag (Schlüssel wie in WEEKDAYS) und Minuten seit Mitternacht in deutscher Zeit (Europe/Berlin). */
+export function berlinNow(date: Date): { day: (typeof DAY_KEYS)[number]; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const idx = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(get("weekday"));
+  return { day: DAY_KEYS[Math.max(0, idx)], minutes: Number(get("hour")) * 60 + Number(get("minute")) };
+}
+
+/**
+ * Ist die Sedcard laut Verfügbarkeit JETZT verfügbar?
+ * - „ganztägig“: den ganzen Tag
+ * - feste Uhrzeit: von–bis; Zeiten über Mitternacht (z. B. 22:00–02:00) reichen in den nächsten Tag
+ * - „Uhrzeit nach Absprache“ und „nach Absprache“: nie (keine feste Zeit)
+ */
+export function isAvailableNow(a: Availability | null | undefined, date = new Date()): boolean {
+  if (!a) return false;
+  const { day, minutes } = berlinNow(date);
+  const i = DAY_KEYS.indexOf(day);
+  const today = a[day];
+  const yesterday = a[DAY_KEYS[(i + 6) % 7]];
+  const mt = dayMode(today);
+  if (mt === "allday") return true;
+  if (mt === "time") {
+    const f = toMinutes(today?.from), t = toMinutes(today?.to);
+    if (f != null && t != null) {
+      if (t > f ? minutes >= f && minutes < t : minutes >= f) return true;
+    }
+  }
+  if (dayMode(yesterday) === "time") {
+    const f = toMinutes(yesterday?.from), t = toMinutes(yesterday?.to);
+    if (f != null && t != null && t <= f && minutes < t) return true; // Rest der Nacht von gestern
+  }
+  return false;
+}
