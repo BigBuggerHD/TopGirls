@@ -1,5 +1,6 @@
 "use server";
 
+import { checkAddress } from "@/lib/geocode";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
@@ -151,6 +152,13 @@ export async function saveContactDataAction(_: ActionState, fd: FormData): Promi
   }
   const text = checkProfileText(`${d.street ?? ""} ${d.district ?? ""} ${d.city} ${tgUser ?? ""}`);
   if (text.flagged) return { ok: false, message: `Unzulässiger Inhalt: ${text.reasons.join(", ")}.` };
+  if (d.street && !d.houseNumber) return { ok: false, message: "Bitte prüfe deine Eingaben.", errors: { houseNumber: ["Bitte Hausnr. angeben."] } };
+  // Gibt es die Adresse? Nur prüfen, wenn sie neu ist oder geändert wurde.
+  const addressChanged = (d.street ?? null) !== p.street || (d.houseNumber ?? null) !== p.houseNumber || (d.postalCode ?? null) !== p.postalCode || d.city !== p.city;
+  if (addressChanged) {
+    const check = await checkAddress({ street: d.street, houseNumber: d.houseNumber, postalCode: d.postalCode, city: d.city });
+    if (check.status === "not_found") return { ok: false, message: "Diese Adresse haben wir nicht gefunden. Bitte prüfe Straße, PLZ und Stadt.", errors: { [check.field]: [check.message] } };
+  }
   await db.profile.update({
     where: { id: p.id },
     data: {

@@ -24,6 +24,7 @@ export default function Page() {
       </ul>
       <h2>4. Empfänger</h2>
       <p>Hosting-Anbieter [Name, Sitz], Objektspeicher [Name, Sitz], E-Mail-Versand [Name], Zahlungsdienstleister (z. B. PayPal (Europe) S.à r.l. et Cie, S.C.A.). Mit Auftragsverarbeitern bestehen Verträge nach Art. 28 DSGVO.</p>
+      <p><strong>Adressprüfung:</strong> Gibst du beim Erstellen einer Sedcard eine Adresse an, prüfen wir, ob es sie gibt. Dazu werden Straße, Hausnummer, PLZ und Stadt – ohne Namen oder andere Angaben zu dir – an den Geodienst Nominatim der OpenStreetMap Foundation (St John’s Innovation Centre, Cowley Road, Cambridge, CB4 0WS, Vereinigtes Königreich) übermittelt. Für das Vereinigte Königreich besteht ein Angemessenheitsbeschluss der EU-Kommission. Rechtsgrundlage ist unser berechtigtes Interesse an korrekten Angaben und am Schutz vor Fake-Profilen (Art. 6 Abs. 1 lit. f DSGVO).</p>
       <h2>5. Speicherdauer</h2>
       <p>Kontodaten bis zur Löschung des Kontos. Buchungsbelege 10 Jahre (§ 147 AO, § 257 HGB) in anonymisierter Form. Audit-Protokolle [Frist festlegen]. Abgelaufene Sitzungen und Tokens werden automatisch gelöscht.</p>
       <h2>6. Deine Rechte</h2>

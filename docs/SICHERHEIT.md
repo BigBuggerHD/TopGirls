@@ -15,7 +15,7 @@
 | Protokollierung | Audit-Log für Anmeldungen, Moderations- und Admin-Aktionen, Token-Buchungen, Datenexporte (IP nur als gekürzter, gesalzener Hash) |
 | DSGVO | Datenexport (Art. 15/20), Kontolöschung mit Anonymisierung (Art. 17), Löschung von Ausweisdokumenten nach Prüfung, nur technisch notwendige Cookies, aggregierte Statistiken |
 | Telefonnummern | Bestätigung per 6-stelligem SMS-Code (10 Min. gültig, max. 5 Versuche, nur HMAC-Hash gespeichert; 1 Code/Minute, 5/Stunde je Sedcard). Öffentlich nur bestätigte Nummern; bei Änderung neue Bestätigung nötig |
-| Adresse | Straße/Hausnr. nur öffentlich bei „Adresse anzeigen“, sonst nur Bezirk + Stadt |
+| Adresse | Existenzprüfung über OpenStreetMap/Nominatim (Straße + PLZ + Stadt; nicht gefunden = Speichern nicht möglich; Dienst nicht erreichbar = keine Blockade). Straße/Hausnr. nur öffentlich bei „Adresse anzeigen“, sonst nur Bezirk + Stadt |
 | Echtheit | Pflicht vor jeder Veröffentlichung: Team bestätigt die Echtheit (Sichtung der Bilder oder Echtheits-Video über Einmal-Link). Link nur als Hash gespeichert; Video privat, nach Prüfung gelöscht; Standort nur als nächstgelegene Stadt (keine Koordinaten), ebenfalls gelöscht; internes Echtheitsfoto nur für das Team. Kamera/Standort sind per Permissions-Policy nur auf `/echtheit/*` erlaubt |
 | Missbrauchsschutz | Echtheitsprüfung, Einwilligungsnachweise, Meldeverfahren (4 Gründe, Priorisierung, keine automatische Sperrung), Bild-Hash-Sperrliste, Inhaltsfilter, Blockieren in Nachrichten |
 

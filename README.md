@@ -99,6 +99,10 @@ npm run geoip:update
 
 Lokal (localhost) gibt es kein Land – zum Ausprobieren in der `.env` z. B. `GEOIP_TEST_COUNTRY="AT"` setzen und den Server neu starten.
 
+## Adressprüfung
+
+Beim Speichern von Schritt 2 „Kontaktdaten“ wird über OpenStreetMap (Nominatim) geprüft, ob es die Adresse gibt (Straße, PLZ und Stadt; die Hausnummer wird mitgeprüft, ist aber nicht überall erfasst). Gibt es sie nicht, kann der Schritt nicht gespeichert werden. Ist der Dienst nicht erreichbar, wird nicht blockiert. Abschalten: `GEOCODER="off"` in der `.env`.
+
 ## SMS-Bestätigung testen
 
 Ein SMS-Anbieter ist noch nicht angebunden. Lokal (`npm run dev`) erscheint der Bestätigungscode im Terminal und zusätzlich als Hinweis im Sedcard-Assistenten (Schritt 2 „Kontaktdaten“).
