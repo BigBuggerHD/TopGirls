@@ -19,7 +19,7 @@ export default function Page() {
       <p>Die einfache Altersabfrage ist eine Selbstauskunft und ersetzt keine Altersverifikation im Sinne des § 4 Abs. 2 JMStV. Pornografische oder sonstige nach § 4 Abs. 2 JMStV unzulässige Inhalte sind auf Top Girls daher nicht erlaubt. Sollte das Angebot solche Inhalte umfassen, ist vorab ein von der KJM positiv bewertetes Altersverifikationssystem zu integrieren.</p>
       <h2>Für Eltern</h2>
       <p>Mit Jugendschutzprogrammen (z. B. JusProg) können Eltern den Zugriff auf Angebote wie dieses technisch sperren. Die Website ist entsprechend gekennzeichnet.</p>
-      <p>Verdacht auf Minderjährigkeit? Bitte nutze sofort unsere <a href="/melden">Meldestelle</a>.</p>
+      <p>Verdacht auf Minderjährigkeit? Bitte nutze sofort unsere <a href="/melden">Meldestelle</a>. Bei akuter Gefahr: Polizei 110.</p>
     </LegalPage>
   );
 }
