@@ -146,6 +146,9 @@ export async function saveContactDataAction(_: ActionState, fd: FormData): Promi
   const d = parsed.data;
   const phone = d.contactPhone ? normalizePhone(d.contactPhone) : null;
   if (d.contactPhone && !phone) return { ok: false, message: "Bitte prüfe deine Eingaben.", errors: { contactPhone: ["Ungültige Telefonnummer, z. B. 0151 1234567 oder +49 151 1234567."] } };
+  const whatsappEnabled = d.whatsappEnabled === "on";
+  const waPhone = d.whatsappPhone ? normalizePhone(d.whatsappPhone) : null;
+  if (whatsappEnabled && d.whatsappPhone && !waPhone) return { ok: false, message: "Bitte prüfe deine Eingaben.", errors: { whatsappPhone: ["Ungültige Nummer, z. B. 0151 1234567 oder +49 151 1234567."] } };
   const telegramEnabled = d.telegramEnabled === "on";
   const tgUser = normalizeTelegramUsername(d.telegramUsername ?? "");
   if (telegramEnabled && tgUser === null) return { ok: false, message: "Bitte prüfe deine Eingaben.", errors: { telegramUsername: ["Ungültiger Benutzername (5–32 Zeichen: Buchstaben, Ziffern, _)."] } };
@@ -168,7 +171,9 @@ export async function saveContactDataAction(_: ActionState, fd: FormData): Promi
       contactPhone: phone,
       // Neue oder geänderte Nummer muss erneut per SMS bestätigt werden
       ...(phone !== p.contactPhone ? { phoneVerifiedAt: null } : {}),
-      whatsappEnabled: d.whatsappEnabled === "on", telegramEnabled,
+      whatsappEnabled, telegramEnabled,
+      // Eigene WhatsApp-Nummer nur ändern, wenn WhatsApp aktiv ist (sonst bleibt sie für später erhalten); gleiche Nummer wie Telefon = leer
+      ...(whatsappEnabled ? { whatsappPhone: waPhone && waPhone !== phone ? waPhone : null } : {}),
       // Benutzername nur ändern, wenn Telegram aktiv ist (sonst bleibt er für später erhalten)
       ...(telegramEnabled ? { telegramUsername: tgUser || null } : {}),
       street: d.street, houseNumber: d.houseNumber ?? null, postalCode: d.postalCode ?? null,

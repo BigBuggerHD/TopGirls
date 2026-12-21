@@ -56,6 +56,7 @@ const phoneRe = /^\+?[0-9 ()/-]{6,25}$/;
 export const profileContactDataSchema = z.object({
   contactPhone: z.string().trim().max(30).optional(),
   whatsappEnabled: z.literal("on").optional(),
+  whatsappPhone: z.string().trim().max(30).optional(),
   telegramEnabled: z.literal("on").optional(),
   telegramUsername: z.string().trim().max(60).optional(),
   street: optionalText(80),

@@ -422,7 +422,7 @@ type AttrValue = { filterId: string; person: number; numberValue: number | null;
 
 
 type ContactDataProfile = {
-  id: string; contactPhone: string | null; phoneVerified: boolean; whatsappEnabled: boolean; telegramEnabled: boolean; telegramUsername: string | null;
+  id: string; contactPhone: string | null; phoneVerified: boolean; whatsappEnabled: boolean; whatsappPhone: string | null; telegramEnabled: boolean; telegramUsername: string | null;
   street: string | null; houseNumber: string | null; postalCode: string | null; city: string; district: string | null; showAddress: boolean; showPhone: boolean;
 };
 
@@ -548,8 +548,14 @@ export function ContactDataStep({ profile }: { profile: ContactDataProfile }) {
                   <label className="flex items-center gap-2"><Checkbox name="whatsappEnabled" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> WhatsApp</label>
                   <label className="flex items-center gap-2"><Checkbox name="telegramEnabled" checked={telegram} onChange={(e) => setTelegram(e.target.checked)} /> Telegram</label>
                 </div>
-                <p className="text-xs text-subtle">Über deine Telefonnummer. WhatsApp öffnet für Kunden direkt den Chat mit dir, vorausgefüllt mit „{WHATSAPP_GREETING}“</p>
+                <p className="text-xs text-subtle">WhatsApp öffnet für Kunden direkt den Chat mit dir, vorausgefüllt mit „{WHATSAPP_GREETING}“</p>
               </div>
+              {whatsapp ? (
+                <Field label="Eigene WhatsApp-Nummer (optional)" name="whatsappPhone" errors={s?.errors?.whatsappPhone}
+                  hint="Nur ausfüllen, wenn du für WhatsApp eine andere Nummer nutzt. Leer = WhatsApp über deine Telefonnummer.">
+                  <Input id="whatsappPhone" name="whatsappPhone" type="tel" placeholder="z. B. 0160 1234567" defaultValue={profile.whatsappPhone ? formatPhone(profile.whatsappPhone) : ""} maxLength={30} autoComplete="off" />
+                </Field>
+              ) : null}
               {telegram ? (
                 <Field label="Telegram-Benutzername (empfohlen)" name="telegramUsername" errors={s?.errors?.telegramUsername}
                   hint="Mit Benutzername öffnet der Telegram-Button immer deinen Chat – auch wenn deine Nummer in Telegram nicht auffindbar ist.">

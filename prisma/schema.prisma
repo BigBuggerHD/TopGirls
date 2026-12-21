@@ -253,7 +253,8 @@ model Profile {
   priceNote              String?
   contactPhone           String? // E.164, z. B. +4915112345678
   phoneVerifiedAt        DateTime? // SMS-Bestätigung; wird bei Änderung der Nummer zurückgesetzt
-  whatsappEnabled        Boolean       @default(false) // erreichbar per WhatsApp (gleiche Nummer)
+  whatsappEnabled        Boolean       @default(false) // erreichbar per WhatsApp
+  whatsappPhone          String? // optional: eigene WhatsApp-Nummer (E.164); leer = WhatsApp über contactPhone
   telegramEnabled        Boolean       @default(false) // erreichbar per Telegram (gleiche Nummer)
   telegramUsername       String? // optional, ohne @ – Link t.me/<name> statt Telefonnummer
   street                 String?
