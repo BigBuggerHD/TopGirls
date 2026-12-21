@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, CircleAlert, Trash2 } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import {
   type PhoneCodeState,
 } from "@/actions/profiles";
 import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/input";
 import { WEEKDAYS } from "@/lib/labels";
 import type { ActionState } from "@/lib/validation";
@@ -34,13 +35,18 @@ type Action = (s: ActionState, fd: FormData) => Promise<ActionState>;
 function StepForm({ action, profileId, children, last = false }: { action: Action; profileId: string; children: (s: ActionState) => React.ReactNode; last?: boolean }) {
   // Eingaben bleiben bei Fehlern erhalten (kein automatisches Zurücksetzen des Formulars)
   const [state, onSubmit, pending] = useKeepingAction(action);
+  // Warnung beim Verlassen mit nicht gespeicherten Änderungen
+  const form = useRef<HTMLFormElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit(saveButton.current ?? undefined) });
   return (
-    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+    <form ref={form} onSubmit={onSubmit} className="space-y-5" noValidate>
+      {guard.dialog}
       <FormMessage state={state} />
       <input type="hidden" name="profileId" value={profileId} />
       {children(state)}
       <div className="flex flex-wrap gap-3 border-t border-border pt-5">
-        <SubmitButton variant="outline" pending={pending}>Speichern</SubmitButton>
+        <SubmitButton ref={saveButton} variant="outline" pending={pending}>Speichern</SubmitButton>
         {!last ? <SubmitButton name="continue" value="1" pending={pending}>Speichern & weiter</SubmitButton> : null}
       </div>
     </form>

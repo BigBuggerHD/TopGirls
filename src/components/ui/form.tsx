@@ -31,11 +31,11 @@ export function useKeepingAction(action: (state: ActionState, fd: FormData) => P
   return [state, onSubmit, pending] as const;
 }
 
-export function SubmitButton({ children, pendingText = "Wird gespeichert …", pending: pendingProp, ...props }: ButtonProps & { pendingText?: string; pending?: boolean }) {
+export function SubmitButton({ children, pendingText = "Wird gespeichert …", pending: pendingProp, ref, ...props }: ButtonProps & { pendingText?: string; pending?: boolean; ref?: React.Ref<HTMLButtonElement> }) {
   const status = useFormStatus();
   const pending = pendingProp ?? status.pending;
   return (
-    <Button type="submit" disabled={pending || props.disabled} aria-busy={pending} {...props}>
+    <Button ref={ref} type="submit" disabled={pending || props.disabled} aria-busy={pending} {...props}>
       {pending ? <Loader2 className="animate-spin" /> : null}
       {pending ? pendingText : children}
     </Button>
