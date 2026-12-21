@@ -36,7 +36,6 @@ export function ReportForm({ targetType, targetId, loggedIn }: { targetType: str
           <Input id="reporterEmail" name="reporterEmail" type="email" />
         </Field>
       ) : null}
-      <p className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-medium text-danger">Bei akuter Gefahr wende dich sofort an die Polizei (110).</p>
       <SubmitButton className="w-full" pending={pending} pendingText="Wird gesendet …">Meldung absenden</SubmitButton>
     </form>
   );
