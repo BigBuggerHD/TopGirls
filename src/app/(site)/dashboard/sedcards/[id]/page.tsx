@@ -72,7 +72,7 @@ export default async function EditSedcardPage({ params, searchParams }: { params
       </div>
 
       {p.rejectionReason && ["REJECTED", "PENDING_REVIEW", "BLOCKED"].includes(p.status) ? <Alert variant="error" className="mb-6">Hinweis der Moderation: {p.rejectionReason}</Alert> : null}
-      {p.status === "PUBLISHED" ? <Alert variant="info" className="mb-6">Änderungen an Künstlername, Slogan, Alter oder Beschreibung werden erneut geprüft. Die Sedcard ist währenddessen offline.</Alert> : null}
+      {p.status === "PUBLISHED" ? <Alert variant="info" className="mb-6">Deine Sedcard ist geprüft und online. Änderungen werden sofort übernommen – neue Bilder erscheinen, sobald unser Team sie freigegeben hat.</Alert> : null}
 
       <ol className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Schritte">
         {STEPS.map((s, i) => (
@@ -176,7 +176,7 @@ export default async function EditSedcardPage({ params, searchParams }: { params
                   <ModelConsentUpload profileId={p.id} />
                 )
               ) : null}
-              <SubmitStep profileId={p.id} ready={checklist.ready} status={p.status} />
+              <SubmitStep profileId={p.id} ready={checklist.ready} status={p.status} wasPublished={!!p.publishedAt} />
             </div>
           </div>
         )}

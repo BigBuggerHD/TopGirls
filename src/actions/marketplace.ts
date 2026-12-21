@@ -28,7 +28,11 @@ export async function saveListingAction(_: ActionState, fd: FormData): Promise<A
   if (id) {
     const existing = await db.marketplaceListing.findFirst({ where: { id, ownerId: user.id } });
     if (!existing || existing.status === "REMOVED") return { ok: false, message: "Inserat nicht gefunden." };
-    await db.marketplaceListing.update({ where: { id }, data });
+    // Einmal geprüft bleibt geprüft: veröffentlichte Inserate bleiben online – außer der Inhaltsfilter schlägt an
+    const keepPublished = existing.status === "PUBLISHED" && !filter.flagged;
+    await db.marketplaceListing.update({ where: { id }, data: keepPublished ? { ...data, status: "PUBLISHED" } : data });
+    revalidatePath("/dashboard/marktplatz", "layout");
+    if (keepPublished) redirect(`/dashboard/marktplatz/${id}?gespeichert=1`);
   } else {
     await db.marketplaceListing.create({ data: { ...data, ownerId: user.id } });
   }

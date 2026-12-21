@@ -40,9 +40,12 @@ async function ownedProfile(id: string, user: SessionUser) {
   return p;
 }
 
-/** Inhaltliche Änderungen an veröffentlichten Sedcards werden erneut geprüft. */
+/**
+ * Einmal geprüft bleibt geprüft: Änderungen an veröffentlichten Sedcards gehen NICHT erneut in die Prüfung.
+ * Nur eine abgelehnte Sedcard wird nach einer Änderung wieder zum Entwurf (sie kann dann neu eingereicht werden).
+ */
 function reviewIfPublished(status: string): Prisma.ProfileUncheckedUpdateInput {
-  return status === "PUBLISHED" || status === "REJECTED" ? { status: status === "PUBLISHED" ? "PENDING_REVIEW" : "DRAFT", submittedAt: status === "PUBLISHED" ? new Date() : undefined } : {};
+  return status === "REJECTED" ? { status: "DRAFT" } : {};
 }
 
 /** Nach dem Speichern: optional zum nächsten Schritt des Assistenten weiterleiten. */
@@ -471,9 +474,16 @@ export async function submitForReviewAction(_: ActionState, fd: FormData): Promi
   const text = checkProfileText(`${p.stageName} ${p.headline ?? ""} ${p.description}`);
   if (text.flagged) return { ok: false, message: `Unzulässiger Inhalt: ${text.reasons.join(", ")}.` };
 
-  // Pausierte, noch laufende Sedcards können direkt wieder aktiviert werden
-  if (p.status === "PAUSED" && p.publishedAt && p.expiresAt && p.expiresAt > new Date()) {
-    await db.profile.update({ where: { id: p.id }, data: { status: "PUBLISHED" } });
+  // Einmal geprüft bleibt geprüft: bereits freigegebene Sedcards (pausiert oder abgelaufen) gehen direkt wieder online
+  if ((p.status === "PAUSED" || p.status === "EXPIRED") && p.publishedAt) {
+    const now = new Date();
+    const running = !!p.expiresAt && p.expiresAt > now;
+    const settings = await getSettings();
+    await db.profile.update({
+      where: { id: p.id },
+      data: { status: "PUBLISHED", ...(running ? {} : { expiresAt: new Date(now.getTime() + settings.profileDurationDays * 86_400_000) }) },
+    });
+    await audit(user.id, "profile.republish", { type: "Profile", id: p.id });
     revalidatePath(`/dashboard/sedcards/${p.id}`);
     return { ok: true, message: "Deine Sedcard ist wieder online." };
   }

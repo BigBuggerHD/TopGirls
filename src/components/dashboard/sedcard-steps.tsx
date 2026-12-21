@@ -714,7 +714,7 @@ export function ModelConsentUpload({ profileId }: { profileId: string }) {
   );
 }
 
-export function SubmitStep({ profileId, ready, status }: { profileId: string; ready: boolean; status: string }) {
+export function SubmitStep({ profileId, ready, status, wasPublished = false }: { profileId: string; ready: boolean; status: string; wasPublished?: boolean }) {
   const [state, action] = useActionState(submitForReviewAction, undefined);
   const canSubmit = ["DRAFT", "REJECTED", "PAUSED", "EXPIRED"].includes(status);
   if (!canSubmit) {
@@ -734,7 +734,7 @@ export function SubmitStep({ profileId, ready, status }: { profileId: string; re
           <label key={n} className="flex items-start gap-3"><Checkbox name={n} className="mt-0.5" /><span>{l}</span></label>
         ))}
       </div>
-      <SubmitButton disabled={!ready} size="lg" pendingText="Wird eingereicht …">{status === "PAUSED" ? "Wieder aktivieren" : "Veröffentlichung beantragen"}</SubmitButton>
+      <SubmitButton disabled={!ready} size="lg" pendingText="Wird eingereicht …">{(status === "PAUSED" || status === "EXPIRED") && wasPublished ? "Wieder aktivieren" : "Veröffentlichung beantragen"}</SubmitButton>
       {!ready ? <p className="text-xs text-subtle">Bitte vervollständige zuerst alle Punkte der Checkliste.</p> : null}
     </form>
   );

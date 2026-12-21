@@ -14,7 +14,7 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
   const categories = await db.marketplaceCategory.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } });
   return (
     <div>
-      <PageHeader title="Inserat bearbeiten" description="Änderungen werden erneut geprüft." />
+      <PageHeader title="Inserat bearbeiten" description="Bereits geprüfte Inserate bleiben nach Änderungen online." />
       <div className="rounded-xl border border-border bg-surface p-5 sm:p-8"><ListingForm listing={listing} categories={categories} /></div>
     </div>
   );

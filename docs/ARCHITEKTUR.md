@@ -61,7 +61,7 @@ Vollständig: `prisma/schema.prisma`, Migration: `prisma/migrations/`.
 ## Veröffentlichungsablauf einer Sedcard
 
 1. Entwurf im Assistenten → 2. Checkliste (Bild, Beschreibung, Kontakt, E-Mail bestätigt, Konto verifiziert, ggf. Einwilligungsnachweis) → 3. Erklärungen (Volljährigkeit, Freiwilligkeit, Bildrechte, Rechtskonformität) → 4. Status *In Prüfung* → 5. Moderation prüft Text, Bilder, Nachweise → *Veröffentlicht* (Laufzeit gem. Einstellungen) oder *Abgelehnt/Gesperrt* mit Begründung.
-Inhaltliche Änderungen an veröffentlichten Sedcards führen erneut in die Prüfung; neue Bilder werden einzeln freigegeben.
+Einmal geprüft bleibt geprüft: Änderungen an veröffentlichten Sedcards und Marktplatz-Inseraten gehen nicht erneut in die Prüfung (Marktplatz: außer der Inhaltsfilter schlägt an). Pausierte oder abgelaufene, bereits freigegebene Sedcards gehen beim erneuten Einreichen direkt online. Neue Bilder werden weiterhin einzeln freigegeben.
 
 ## Bekannte Grenzen / nächste Schritte
 
