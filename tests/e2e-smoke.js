@@ -1,5 +1,6 @@
 const { chromium } = require("playwright");
 const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
+// Screenshots mit caret: "initial": Playwright blendet sonst den Cursor per Inline-Style aus – fällt das in die Hydration, meldet React eine (harmlose) Abweichung.
 const out = process.env.E2E_OUT ?? "./e2e-screenshots";
 require("node:fs").mkdirSync(out, { recursive: true });
 (async () => {
@@ -10,32 +11,32 @@ require("node:fs").mkdirSync(out, { recursive: true });
   page.on("pageerror", (e) => errors.push(`pageerror (${page.url()}): ` + e.message));
   page.on("response", (r) => { if (r.status() === 404) errors.push("404: " + r.url()); });
   page.on("console", (m) => { if (m.type() === "error") errors.push("console: " + m.text()); });
-  const step = async (name, fn) => { try { await fn(); console.log("✔", name); } catch (e) { console.log("✘", name, e.message.split("\n")[0]); await page.screenshot({ path: `${out}/fail-${name.replace(/\W+/g, "_")}.png` }); } };
+  const step = async (name, fn) => { try { await fn(); console.log("✔", name); } catch (e) { console.log("✘", name, e.message.split("\n")[0]); await page.screenshot({ caret: "initial", path: `${out}/fail-${name.replace(/\W+/g, "_")}.png` }); } };
 
   await step("Age-Gate erscheint", async () => {
     await page.goto(BASE + "/frauen");
     await page.waitForURL(/altersabfrage/);
     await page.getByText("Bist du mindestens 18 Jahre alt?").waitFor();
-    await page.screenshot({ path: `${out}/01-agegate.png` });
+    await page.screenshot({ caret: "initial", path: `${out}/01-agegate.png` });
   });
   await step("Age-Gate JA → Weiterleitung", async () => {
     await page.getByRole("button", { name: "JA, ICH BIN 18 ODER ÄLTER" }).click();
     await page.waitForURL(BASE + "/frauen");
   });
-  await step("Startseite", async () => { await page.goto(BASE + "/"); await page.locator('a[href^="/profil/"]').first().waitFor(); await page.screenshot({ path: `${out}/02-home.png`, fullPage: true }); });
+  await step("Startseite", async () => { await page.goto(BASE + "/"); await page.locator('a[href^="/profil/"]').first().waitFor(); await page.screenshot({ caret: "initial", path: `${out}/02-home.png`, fullPage: true }); });
   await step("Filter Haarfarbe", async () => {
     await page.goto(BASE + "/frauen");
     await page.getByRole("button", { name: "Blond" }).click();
     await page.waitForURL(/f_haarfarbe=blond/);
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${out}/03-filter.png` });
+    await page.screenshot({ caret: "initial", path: `${out}/03-filter.png` });
   });
   await step("Profilseite + Kontakt", async () => {
     await page.goto(BASE + "/frauen");
     await page.locator('a[href^="/profil/"]').first().click();
     await page.getByRole("button", { name: "Kontaktdaten anzeigen" }).click();
     await page.getByText("+49").first().waitFor();
-    await page.screenshot({ path: `${out}/04-profile.png` });
+    await page.screenshot({ caret: "initial", path: `${out}/04-profile.png` });
   });
 
   const login = async (email) => {
@@ -46,7 +47,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
     await page.waitForURL(/dashboard|admin/);
   };
 
-  await step("Login Agentur + Dashboard", async () => { await login("agentur@topgirls.local"); await page.screenshot({ path: `${out}/05-dashboard.png` }); });
+  await step("Login Agentur + Dashboard", async () => { await login("agentur@topgirls.local"); await page.screenshot({ caret: "initial", path: `${out}/05-dashboard.png` }); });
   await step("Token kaufen (Sandbox)", async () => {
     await page.goto(BASE + "/dashboard/tokens");
     await page.getByRole("button", { name: "Zahlungspflichtig bestellen" }).click();
@@ -60,7 +61,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
     await page.locator("button:not([disabled])", { hasText: "Hervorhebung · 60 Token" }).first().click();
     await page.getByText(/Hervorhebung gebucht/).waitFor();
   });
-  await step("Statistiken", async () => { await page.goto(BASE + "/dashboard/statistiken"); await page.locator("svg[role=img]").first().waitFor(); await page.screenshot({ path: `${out}/06-stats.png`, fullPage: true }); });
+  await step("Statistiken", async () => { await page.goto(BASE + "/dashboard/statistiken"); await page.locator("svg[role=img]").first().waitFor(); await page.screenshot({ caret: "initial", path: `${out}/06-stats.png`, fullPage: true }); });
   await step("Neue Sedcard Wizard", async () => {
     await page.goto(BASE + "/dashboard/sedcards");
     await page.getByRole("button", { name: "Neue Sedcard" }).first().click();
@@ -82,7 +83,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
     await page.fill("#description", "Dies ist eine ausführliche Testbeschreibung für die Sedcard, die mindestens achtzig Zeichen lang sein muss, damit sie gültig ist.");
     await page.getByRole("button", { name: "Speichern & weiter" }).click();
     await page.waitForURL(/schritt=7/);
-    await page.screenshot({ path: `${out}/07-wizard.png` });
+    await page.screenshot({ caret: "initial", path: `${out}/07-wizard.png` });
   });
   await step("Sedcard ohne Nachrichtenfunktion", async () => {
     await login("besucher@topgirls.local");
@@ -95,7 +96,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
   await step("Admin: Sedcard freigeben", async () => {
     await login("admin@topgirls.local");
     await page.goto(BASE + "/admin/sedcards");
-    await page.screenshot({ path: `${out}/08-admin.png` });
+    await page.screenshot({ caret: "initial", path: `${out}/08-admin.png` });
     await Promise.all([page.waitForURL(/admin\/sedcards\/[a-z0-9]+/), page.getByRole("link", { name: "Prüfen", exact: true }).first().click()]);
     // Gesamtprüfung: Echtheit bestätigen (falls nötig) und alles in einem Vorgang freigeben
     await page.getByRole("button", { name: /Alles freigeben & veröffentlichen|Prüfung abschließen/ }).waitFor();
@@ -112,7 +113,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
       const r = await page.goto(BASE + "/admin/" + p);
       if (r.status() !== 200) throw new Error(p + " " + r.status());
     }
-    await page.goto(BASE + "/admin/meldungen"); await page.screenshot({ path: `${out}/09-reports.png` });
+    await page.goto(BASE + "/admin/meldungen"); await page.screenshot({ caret: "initial", path: `${out}/09-reports.png` });
   });
   await step("Forum als Anbieterin", async () => {
     await login("anbieterin@topgirls.local");
@@ -127,7 +128,7 @@ require("node:fs").mkdirSync(out, { recursive: true });
     await m.addCookies((await ctx.cookies()).filter((c) => c.name === "tg_age"));
     const mp = await m.newPage();
     await mp.goto(BASE + "/");
-    await mp.screenshot({ path: `${out}/10-mobile.png`, fullPage: false });
+    await mp.screenshot({ caret: "initial", path: `${out}/10-mobile.png`, fullPage: false });
     const w = await mp.evaluate(() => document.documentElement.scrollWidth);
     if (w > 390) throw new Error("Horizontal scroll " + w);
   });
