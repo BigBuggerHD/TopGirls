@@ -4,7 +4,7 @@ import { isAvailableNow, type Availability } from "@/lib/availability";
 import { cn } from "@/lib/utils";
 
 /**
- * „Jetzt verfügbar“ – richtet sich nach den Verfügbarkeitszeiten der Sedcard (deutsche Zeit).
+ * Grüner Punkt „Jetzt verfügbar“ – richtet sich nach den Verfügbarkeitszeiten der Sedcard (deutsche Zeit).
  * Wird erst im Browser berechnet (zeitabhängig) und jede Minute aktualisiert.
  */
 export function AvailableNowBadge({ availability, className }: { availability: unknown; className?: string }) {
@@ -16,9 +16,9 @@ export function AvailableNowBadge({ availability, className }: { availability: u
     return () => clearInterval(t);
   }, [availability]);
   if (!now) return null;
+  // Schlichter grüner Punkt; Bedeutung als Tooltip und für Screenreader
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full bg-success/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-black", className)}>
-      <span className="size-1.5 rounded-full bg-black/70" aria-hidden /> Jetzt verfügbar
-    </span>
+    <span role="img" aria-label="Jetzt verfügbar" title="Jetzt verfügbar"
+      className={cn("inline-block size-3 shrink-0 rounded-full bg-success shadow-[0_0_10px_2px] shadow-success/60 ring-2 ring-black/50", className)} />
   );
 }

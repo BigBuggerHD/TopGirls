@@ -116,7 +116,6 @@ export default async function ProfilePage({ params }: Params) {
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <AvailableNowBadge availability={p.availability} />
             <OnlineBadge lastSeen={p.showOnlineStatus ? p.owner.lastSeenAt?.toISOString() : null} className="rounded-full border border-success/30 bg-success/10 px-2.5 py-1" />
             {p.verified ? <Badge variant="success"><BadgeCheck className="size-3" /> Echtheit geprüft</Badge> : null}
             <Badge>{p.category.name}</Badge>
@@ -124,7 +123,7 @@ export default async function ProfilePage({ params }: Params) {
             {meeting.incall ? <Badge><House className="size-3" /> Incall</Badge> : null}
             {meeting.outcall ? <Badge><Car className="size-3" /> Outcall</Badge> : null}
           </div>
-          <h1 className="mt-4 font-display text-5xl text-white">{p.stageName}{p.age ? <span className="text-3xl text-muted">, {p.age}{duo && p.age2 ? ` & ${p.age2}` : ""}</span> : null}</h1>
+          <h1 className="mt-4 font-display text-5xl text-white">{p.stageName}{p.age ? <span className="text-3xl text-muted">, {p.age}{duo && p.age2 ? ` & ${p.age2}` : ""}</span> : null}<AvailableNowBadge availability={p.availability} className="ml-3 align-middle" /></h1>
           {p.headline ? <p className="mt-2 text-lg text-gold-light">{p.headline}</p> : null}
           <p className="mt-3 flex flex-wrap items-center gap-4 text-sm text-muted">
             <span className="flex items-center gap-1.5"><MapPin className="size-4 text-gold" /> {publicLocation(p)}</span>
