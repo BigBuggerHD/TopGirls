@@ -172,7 +172,7 @@ export async function saveContactDataAction(_: ActionState, fd: FormData): Promi
       // Benutzername nur ändern, wenn Telegram aktiv ist (sonst bleibt er für später erhalten)
       ...(telegramEnabled ? { telegramUsername: tgUser || null } : {}),
       street: d.street, houseNumber: d.houseNumber ?? null, postalCode: d.postalCode ?? null,
-      city: d.city, district: d.district, showAddress,
+      city: d.city, district: d.district, showAddress, showPhone: d.showPhone === "on",
     },
   });
   return done(p.id, 2, fd);

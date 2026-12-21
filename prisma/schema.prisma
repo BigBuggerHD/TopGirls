@@ -272,7 +272,7 @@ model Profile {
   contactWhatsapp        String? // veraltet (früher eigene WhatsApp-Nummer)
   contactEmail           String? // veraltet, wird nicht mehr abgefragt/angezeigt
   contactWebsite         String? // veraltet, wird nicht mehr abgefragt/angezeigt
-  showPhone              Boolean       @default(true) // veraltet
+  showPhone              Boolean       @default(true) // false = Nummer wird öffentlich nicht angezeigt (WhatsApp/Telegram bleiben möglich)
   allowMessages          Boolean       @default(false) // Nachrichten über die Website sind deaktiviert
   status                 ProfileStatus @default(DRAFT)
   rejectionReason        String?

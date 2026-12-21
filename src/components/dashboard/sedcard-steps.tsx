@@ -423,7 +423,7 @@ type AttrValue = { filterId: string; person: number; numberValue: number | null;
 
 type ContactDataProfile = {
   id: string; contactPhone: string | null; phoneVerified: boolean; whatsappEnabled: boolean; telegramEnabled: boolean; telegramUsername: string | null;
-  street: string | null; houseNumber: string | null; postalCode: string | null; city: string; district: string | null; showAddress: boolean;
+  street: string | null; houseNumber: string | null; postalCode: string | null; city: string; district: string | null; showAddress: boolean; showPhone: boolean;
 };
 
 /** Schritt 2 „Kontaktdaten“: Telefonnummer (SMS-Bestätigung), Messenger, Adresse. */
@@ -438,6 +438,8 @@ export function ContactDataStep({ profile }: { profile: ContactDataProfile }) {
   const [district, setDistrict] = useState(profile.district ?? "");
   const [showAddress, setShowAddress] = useState(profile.showAddress);
   const [telegram, setTelegram] = useState(profile.telegramEnabled);
+  const [whatsapp, setWhatsapp] = useState(profile.whatsappEnabled);
+  const [showPhone, setShowPhone] = useState(profile.showPhone);
   const verified = !!verifiedPhone && normalizePhone(phone) === verifiedPhone;
   const districts = districtsForCity(city);
 
@@ -524,6 +526,18 @@ export function ContactDataStep({ profile }: { profile: ContactDataProfile }) {
               ) : null}
               {sms ? <p role="status" className={sms.ok ? "text-sm text-muted" : "text-sm text-danger"}>{sms.message}</p> : null}
               {sms?.devCode ? <p className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-xs text-warning">Testmodus (noch kein SMS-Anbieter angebunden): Dein Code lautet <strong>{sms.devCode}</strong>.</p> : null}
+              <div className="flex items-center gap-3 pt-1">
+                <Switch id="showPhone" name="showPhone" checked={showPhone} onChange={setShowPhone} label="Telefonnummer anzeigen" />
+                <label htmlFor="showPhone" className="text-sm font-medium text-foreground">Telefonnummer anzeigen: <span className={showPhone ? "text-gold" : "text-muted"}>{showPhone ? "Ja" : "Nein"}</span></label>
+              </div>
+              <p className="text-xs text-subtle">
+                {showPhone
+                  ? "Kunden sehen deine Nummer nach Klick auf „Kontaktdaten anzeigen“ und können dich anrufen."
+                  : "Deine Nummer wird auf der Sedcard nicht angezeigt. Kontakt ist nur über WhatsApp oder Telegram möglich (dort sieht der Kunde deine Nummer bzw. deinen Benutzernamen erst im Chat)."}
+              </p>
+              {!showPhone && !whatsapp && !telegram ? (
+                <p className="flex items-start gap-1.5 text-xs text-warning"><CircleAlert className="mt-0.5 size-3.5 shrink-0" /> Ohne angezeigte Nummer und ohne WhatsApp oder Telegram können Kunden dich nicht erreichen.</p>
+              ) : null}
             </div>
 
             {/* Messenger */}
@@ -531,7 +545,7 @@ export function ContactDataStep({ profile }: { profile: ContactDataProfile }) {
               <div className="space-y-1.5">
                 <Label>Messenger</Label>
                 <div className="flex h-10 flex-wrap items-center gap-x-8 gap-y-2 text-sm">
-                  <label className="flex items-center gap-2"><Checkbox name="whatsappEnabled" defaultChecked={profile.whatsappEnabled} /> WhatsApp</label>
+                  <label className="flex items-center gap-2"><Checkbox name="whatsappEnabled" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} /> WhatsApp</label>
                   <label className="flex items-center gap-2"><Checkbox name="telegramEnabled" checked={telegram} onChange={(e) => setTelegram(e.target.checked)} /> Telegram</label>
                 </div>
                 <p className="text-xs text-subtle">Über deine Telefonnummer. WhatsApp öffnet für Kunden direkt den Chat mit dir, vorausgefüllt mit „{WHATSAPP_GREETING}“</p>

@@ -181,7 +181,7 @@ export default async function ProfilePage({ params }: Params) {
               <div className="rounded-xl border border-border bg-surface p-5">
                 <p className="mb-4 font-display text-xl text-white">Kontakt</p>
                 <div className="space-y-2">
-                  <ContactReveal profileId={p.id} hasPhone={!!p.contactPhone && !!p.phoneVerifiedAt} />
+                  <ContactReveal profileId={p.id} hasContact={!!p.contactPhone && !!p.phoneVerifiedAt && (p.showPhone || p.whatsappEnabled || p.telegramEnabled)} />
                 </div>
                 <p className="mt-5 text-[11px] leading-relaxed text-subtle">Top Girls vermittelt keine Dienstleistungen. Vereinbarungen kommen ausschließlich zwischen Inserent und Interessent zustande.</p>
               </div>

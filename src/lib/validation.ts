@@ -64,6 +64,7 @@ export const profileContactDataSchema = z.object({
   city: trimmed(2, 80, "Bitte gib eine Stadt an."),
   district: optionalText(80),
   showAddress: z.literal("on").optional(),
+  showPhone: z.literal("on").optional(),
 });
 
 export const listingSchema = z.object({
