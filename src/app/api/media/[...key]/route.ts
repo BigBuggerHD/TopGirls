@@ -28,13 +28,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
   let allowed = false;
   let publicCache = false;
   let blurForGuest = false;
+  let isOriginal = false;
 
   if (key.startsWith("private/")) {
     allowed = !!user && can(user.role, "moderation.verifications");
   } else if (key.startsWith("profiles/")) {
     const img = await db.profileImage.findFirst({
-      where: { OR: [{ storageKey: key }, { thumbKey: key }] },
-      select: { status: true, profile: { select: { status: true, ownerId: true, blockedCountries: true, blurForGuests: true } } },
+      where: { OR: [{ storageKey: key }, { thumbKey: key }, { originalKey: key }] },
+      select: { status: true, storageKey: true, thumbKey: true, profile: { select: { status: true, ownerId: true, blockedCountries: true, blurForGuests: true } } },
     });
     if (img) {
       const isOwner = img.profile.ownerId === user?.id;
@@ -42,10 +43,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
       const country = img.profile.blockedCountries.length ? await getVisitorCountry() : null;
       const blockedHere = !!country && img.profile.blockedCountries.includes(country);
       const isPublic = img.status === "APPROVED" && img.profile.status === "PUBLISHED" && !blockedHere;
-      allowed = isPublic || isMod || isOwner;
+      // Unbeschnittenes Original (Quelle zum Zuschneiden): nur Eigentümer und Moderation
+      isOriginal = key !== img.storageKey && key !== img.thumbKey;
+      allowed = isOriginal ? isMod || isOwner : isPublic || isMod || isOwner;
       // Einstellung „Bilder verschwommen für Gäste“: nicht angemeldete Besucher erhalten eine unscharfe Fassung
       blurForGuest = img.profile.blurForGuests && !user;
-      publicCache = isPublic && !img.profile.blurForGuests;
+      publicCache = isPublic && !img.profile.blurForGuests && !isOriginal;
     }
   } else if (key.startsWith("ads/")) {
     const ad = await db.adBooking.findFirst({ where: { imageKey: key }, select: { status: true, userId: true } });
@@ -62,7 +65,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
   let data = await storage().get(key);
   if (!data) return new NextResponse("Nicht gefunden", { status: 404 });
   // Sedcard-Bilder erhalten automatisch das Top-Girls-Wasserzeichen
-  if (key.startsWith("profiles/")) {
+  if (key.startsWith("profiles/") && !isOriginal) {
     try {
       data = await applyWatermark(key, data);
     } catch (e) {

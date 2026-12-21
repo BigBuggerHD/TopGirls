@@ -112,7 +112,7 @@ export default async function EditSedcardPage({ params, searchParams }: { params
         {step === 5 && (
           <ImagesStep
             profileId={p.id}
-            images={p.images.map((i) => ({ id: i.id, thumb: mediaUrl(i.thumbKey)!, status: i.status, isCover: i.isCover, rejectReason: i.rejectReason }))}
+            images={p.images.map((i) => ({ id: i.id, thumb: mediaUrl(i.thumbKey)!, original: mediaUrl(i.originalKey ?? i.storageKey)!, crop: (i.crop as { x: number; y: number; width: number; height: number } | null) ?? null, status: i.status, isCover: i.isCover, rejectReason: i.rejectReason }))}
             onDelete={deleteImageAction}
             onCover={setCoverImageAction}
             maxImages={settings.maxImagesPerProfile}

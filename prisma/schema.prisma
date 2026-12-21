@@ -316,6 +316,8 @@ model ProfileImage {
   profile      Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
   storageKey   String      @unique
   thumbKey     String
+  originalKey  String? // unbeschnittenes Original (nur Eigentümer/Moderation), Quelle für erneutes Zuschneiden
+  crop         Json? // gewählter Ausschnitt in Prozent { x, y, width, height }
   width        Int
   height       Int
   sha256       String

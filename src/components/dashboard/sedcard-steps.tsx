@@ -1,11 +1,13 @@
 "use client";
 import Image from "next/image";
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BadgeCheck, CircleAlert, Trash2 } from "lucide-react";
+import { BadgeCheck, CircleAlert, Crop, Trash2 } from "lucide-react";
+import type { Area } from "react-easy-crop";
+import { ImageCropDialog, croppedPreview, type CropResult } from "@/components/ui/image-crop-dialog";
 import {
   saveProfileDataAction, saveContactDataAction, saveServiceAction, saveSettingsAction, saveDescriptionAction, saveTimesPricesAction,
-  sendPhoneCodeAction, verifyPhoneCodeAction, submitForReviewAction, uploadProfileImageAction, uploadModelConsentAction,
+  sendPhoneCodeAction, verifyPhoneCodeAction, submitForReviewAction, uploadProfileImageAction, uploadModelConsentAction, recropImageAction,
   type PhoneCodeState,
 } from "@/actions/profiles";
 import { Field, FormMessage, SubmitButton, useKeepingAction } from "@/components/ui/form";
@@ -228,7 +230,7 @@ export function DescriptionStep({ profile }: { profile: { id: string; descriptio
   );
 }
 
-type StepImage = { id: string; thumb: string; status: string; isCover: boolean; rejectReason: string | null };
+type StepImage = { id: string; thumb: string; original: string; crop: Area | null; status: string; isCover: boolean; rejectReason: string | null };
 
 /**
  * Schritt 5 „Bilder“: Anzeigebild und weitere Bilder – je ein Feld zum Hineinziehen mit Vorschau, darunter „Durchsuchen“.
@@ -250,6 +252,51 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [pickErrors, setPickErrors] = useState<string[]>([]);
   const [, startTransition] = useTransition();
+  // Zuschneiden: gewählter Ausschnitt je neuer Datei, Warteschlange neu gewählter Bilder, Bearbeitung vorhandener Bilder
+  const [crops, setCrops] = useState<Map<File, { pct: Area; preview: string }>>(new Map());
+  const [cropQueue, setCropQueue] = useState<{ file: File; kind: "cover" | "gallery"; isNew: boolean }[]>([]);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [recrop, setRecrop] = useState<StepImage | null>(null);
+  const [recropBusy, setRecropBusy] = useState(false);
+  const current = cropQueue[0] ?? null;
+  useEffect(() => {
+    if (!current) { setCropSrc(null); return; }
+    const url = URL.createObjectURL(current.file);
+    setCropSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [current]);
+
+  /** Neu gewählte Dateien nacheinander zuschneiden lassen. */
+  const pick = (kind: "cover" | "gallery", next: File[]) => {
+    const before = kind === "cover" ? coverFile : galleryFiles;
+    const added = next.filter((f) => !before.includes(f));
+    (kind === "cover" ? setCoverFile : setGalleryFiles)(next);
+    if (added.length) setCropQueue((q) => [...q, ...added.map((file) => ({ file, kind, isNew: true }))]);
+  };
+  const applyCrop = async ({ pct, px }: CropResult) => {
+    if (!current || !cropSrc) return;
+    const preview = await croppedPreview(cropSrc, px);
+    setCrops((m) => {
+      const n = new Map(m);
+      const old = n.get(current.file);
+      if (old) URL.revokeObjectURL(old.preview);
+      n.set(current.file, { pct, preview });
+      return n;
+    });
+    setCropQueue((q) => q.slice(1));
+  };
+  const cancelCrop = () => {
+    if (current?.isNew) (current.kind === "cover" ? setCoverFile : setGalleryFiles)((list) => list.filter((f) => f !== current.file));
+    setCropQueue((q) => q.slice(1));
+  };
+  const applyRecrop = async ({ pct }: CropResult) => {
+    if (!recrop) return;
+    setRecropBusy(true);
+    const r = await recropImageAction(recrop.id, JSON.stringify(pct));
+    setRecropBusy(false);
+    setResult({ ok: !!r?.ok, message: r?.message ?? "Zuschneiden fehlgeschlagen." });
+    if (r?.ok) { setRecrop(null); router.refresh(); }
+  };
   const cover = images.find((i) => i.isCover) ?? null;
   const gallery = images.filter((i) => !i.isCover);
   const statusLabel: Record<string, string> = { PENDING: "In Prüfung", APPROVED: "Freigegeben", REJECTED: "Abgelehnt" };
@@ -279,6 +326,8 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
       fd.set("kind", kind);
       fd.set("imageConsent", "on");
       fd.set("image", f);
+      const c = crops.get(f);
+      if (c) fd.set("crop", JSON.stringify(c.pct));
       try {
         const r = await uploadProfileImageAction(fd);
         if (!r?.ok) { errors.push(r?.message ?? `${f.name}: Upload fehlgeschlagen.`); failed[kind as "cover" | "gallery"].push(f); }
@@ -306,6 +355,7 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
       {img.rejectReason ? <p className="px-2 pt-2 text-[11px] text-danger">{img.rejectReason.replace("[SPERRE] ", "")}</p> : null}
       <div className="flex items-center gap-1 p-1.5">
         <button type="button" onClick={() => act(onCover, img.id)} className="min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left text-xs text-muted hover:bg-surface-3 hover:text-gold">Als Anzeigebild</button>
+        <button type="button" onClick={() => setRecrop(img)} aria-label="Bild zuschneiden" title="Zuschneiden" className="shrink-0 rounded p-1.5 text-muted hover:bg-surface-3 hover:text-gold"><Crop className="size-4" /></button>
         <button type="button" onClick={() => act(onDelete, img.id)} aria-label="Bild löschen" title="Löschen" className="shrink-0 rounded p-1.5 text-danger hover:bg-danger/10"><Trash2 className="size-4" /></button>
       </div>
     </div>
@@ -313,6 +363,11 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
 
   return (
     <div className="space-y-8">
+      <ImageCropDialog src={cropSrc} title={current?.kind === "cover" ? "Anzeigebild zuschneiden" : "Bild zuschneiden"}
+        initial={current && !current.isNew ? crops.get(current.file)?.pct : null}
+        cancelLabel={current?.isNew ? "Bild verwerfen" : "Abbrechen"} onApply={applyCrop} onCancel={cancelCrop} />
+      <ImageCropDialog src={recrop?.original ?? null} title="Bild zuschneiden" initial={recrop?.crop} busy={recropBusy}
+        onApply={applyRecrop} onCancel={() => setRecrop(null)} />
       {result ? <Alert variant={result.ok ? "success" : "error"}>{result.message}</Alert> : null}
       {pickErrors.length ? <Alert variant="error">{pickErrors.join(" ")}</Alert> : null}
 
@@ -320,10 +375,16 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
       <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-xl text-white">Anzeigebild</h3>
-          {cover ? <button type="button" onClick={() => act(onDelete, cover.id)} className="text-xs text-danger hover:underline">Anzeigebild löschen</button> : null}
+          {cover ? (
+            <div className="flex items-center gap-4">
+              <button type="button" onClick={() => setRecrop(cover)} className="inline-flex items-center gap-1 text-xs text-gold hover:underline"><Crop className="size-3.5" /> Zuschneiden</button>
+              <button type="button" onClick={() => act(onDelete, cover.id)} className="text-xs text-danger hover:underline">Anzeigebild löschen</button>
+            </div>
+          ) : null}
         </div>
         <p className="text-xs text-subtle">Das Titelbild deiner Sedcard auf der Startseite, im Banner und in den Suchergebnissen. Es erscheint auch in deiner Galerie.</p>
-        <DropZone label="Anzeigebild" files={coverFile} onChange={setCoverFile} onErrors={setPickErrors} disabled={!!busy}
+        <DropZone label="Anzeigebild" files={coverFile} onChange={(f) => pick("cover", f)} onErrors={setPickErrors} disabled={!!busy}
+          previewOf={(f) => crops.get(f)?.preview} onEdit={(file) => setCropQueue((q) => [...q, { file, kind: "cover", isNew: false }])}
           current={cover ? { src: cover.thumb, badge: statusLabel[cover.status] } : null}
           hint="JPEG, PNG oder WebP, max. 10 MB, mind. 300 × 300 Pixel" />
       </section>
@@ -335,7 +396,8 @@ export function ImagesStep({ profileId, images, onDelete, onCover, maxImages, ne
           <span className="text-xs text-subtle">{images.length} von {maxImages} Bildern</span>
         </div>
         {gallery.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{gallery.map(tile)}</div> : null}
-        <DropZone label="Bilder hochladen" multiple files={galleryFiles} onChange={setGalleryFiles} onErrors={setPickErrors} disabled={!!busy}
+        <DropZone label="Bilder hochladen" multiple files={galleryFiles} onChange={(f) => pick("gallery", f)} onErrors={setPickErrors} disabled={!!busy}
+          previewOf={(f) => crops.get(f)?.preview} onEdit={(file) => setCropQueue((q) => [...q, { file, kind: "gallery", isNew: false }])}
           hint="Mehrere Bilder gleichzeitig möglich – JPEG, PNG oder WebP, max. 10 MB je Bild" />
       </section>
 

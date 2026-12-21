@@ -48,3 +48,16 @@ describe("Meldungen", () => {
     for (const reason of ["MINOR", "COERCION", "FRAUD", "DEFAMATION"]) expect(reportSchema.safeParse({ ...base, reason }).success).toBe(false);
   });
 });
+
+describe("Bildausschnitt", async () => {
+  const { parseCrop } = await import("@/lib/storage/images");
+  it("gültiger Ausschnitt wird übernommen, Werte begrenzt", () => {
+    expect(parseCrop(JSON.stringify({ x: 10, y: 5, width: 50, height: 60 }))).toEqual({ x: 10, y: 5, width: 50, height: 60 });
+    expect(parseCrop(JSON.stringify({ x: 80, y: -5, width: 50, height: 200 }))).toEqual({ x: 80, y: 0, width: 20, height: 100 });
+  });
+  it("ungültige Angaben werden ignoriert", () => {
+    expect(parseCrop("kaputt")).toBeNull();
+    expect(parseCrop(JSON.stringify({ x: 0, y: 0, width: 0, height: 50 }))).toBeNull();
+    expect(parseCrop(null)).toBeNull();
+  });
+});

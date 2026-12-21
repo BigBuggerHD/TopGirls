@@ -25,7 +25,61 @@ function sniff(buf: Buffer): string | null {
  *  - Größenbegrenzung, Vorschaubild
  *  - SHA-256 für Duplikat-/Sperrlistenabgleich
  */
-export async function processAndStoreImage(file: File, prefix: string) {
+/** Bildausschnitt in Prozent des (gedrehten) Originals – wie ihn der Zuschnitt-Dialog liefert. */
+export type CropPct = { x: number; y: number; width: number; height: number };
+
+/** Liest und prüft einen Ausschnitt aus dem Formular (JSON); ungültig → null. */
+export function parseCrop(raw: unknown): CropPct | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const c = JSON.parse(raw) as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
+    const x = n(c.x), y = n(c.y), width = n(c.width), height = n(c.height);
+    if ([x, y, width, height].some(Number.isNaN) || width <= 0 || height <= 0) return null;
+    const cl = (v: number) => Math.min(100, Math.max(0, v));
+    const cx = cl(x), cy = cl(y);
+    return { x: cx, y: cy, width: Math.min(cl(width), 100 - cx), height: Math.min(cl(height), 100 - cy) };
+  } catch {
+    return null;
+  }
+}
+
+/** Anzeigebild (max. 1200 × 1600) und Vorschaubild (480 × 640) aus dem Original, ggf. mit Ausschnitt. */
+async function renderVariants(src: Buffer, crop: CropPct | null) {
+  const meta = await sharp(src).metadata();
+  const W = meta.width ?? 0, H = meta.height ?? 0;
+  if (crop) {
+    const left = Math.round((crop.x / 100) * W), top = Math.round((crop.y / 100) * H);
+    const width = Math.min(W - left, Math.round((crop.width / 100) * W)), height = Math.min(H - top, Math.round((crop.height / 100) * H));
+    if (width < 240 || height < 320) throw new UploadError("Der gewählte Ausschnitt ist zu klein. Bitte weniger heranzoomen.");
+    const region = { left, top, width, height };
+    const main = await sharp(src).extract(region).resize({ width: 1200, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
+    const thumb = await sharp(src).extract(region).resize({ width: 480, height: 640, fit: "cover" }).webp({ quality: 78 }).toBuffer();
+    return { main, thumb };
+  }
+  const main = await sharp(src).resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
+  const thumb = await sharp(src).resize({ width: 480, height: 640, fit: "cover", position: "attention" }).webp({ quality: 78 }).toBuffer();
+  return { main, thumb };
+}
+
+async function storeVariants(prefix: string, v: Awaited<ReturnType<typeof renderVariants>>) {
+  const id = randomUUID();
+  const storageKey = `${prefix}/${id}.webp`;
+  const thumbKey = `${prefix}/${id}_thumb.webp`;
+  await storage().put(storageKey, v.main.data, "image/webp");
+  await storage().put(thumbKey, v.thumb, "image/webp");
+  return { storageKey, thumbKey, width: v.main.info.width, height: v.main.info.height };
+}
+
+/**
+ * Sichere Bildverarbeitung:
+ *  - Größen- und Formatprüfung (Magic Bytes)
+ *  - vollständiges Neu-Encodieren (entfernt EXIF/GPS-Metadaten und eingebettete Inhalte)
+ *  - Original (gedreht, max. 2400 px) wird für späteres Neu-Zuschneiden aufbewahrt
+ *  - Anzeige- und Vorschaubild aus dem gewählten Ausschnitt (Format 3:4)
+ *  - SHA-256 für Duplikat-/Sperrlistenabgleich
+ */
+export async function processAndStoreImage(file: File, prefix: string, crop: CropPct | null = null) {
   if (file.size > MAX_UPLOAD_BYTES) throw new UploadError("Die Datei ist größer als 10 MB.");
   const input = Buffer.from(await file.arrayBuffer());
   const kind = sniff(input);
@@ -41,15 +95,20 @@ export async function processAndStoreImage(file: File, prefix: string) {
     throw new UploadError("Das Bild muss mindestens 300 × 300 Pixel groß sein.");
   }
 
-  const main = await sharp(input).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
-  const thumb = await sharp(input).rotate().resize({ width: 480, height: 640, fit: "cover", position: "attention" }).webp({ quality: 78 }).toBuffer();
+  // Original: Ausrichtung (EXIF) anwenden, Metadaten entfernen, Größe begrenzen
+  const original = await sharp(input, { limitInputPixels: 40_000_000 }).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
+  const variants = await renderVariants(original, crop);
+  const stored = await storeVariants(prefix, variants);
+  const originalKey = stored.storageKey.replace(/\.webp$/, "_orig.webp");
+  await storage().put(originalKey, original, "image/webp");
+  return { ...stored, originalKey, crop: crop ?? undefined, sha256: sha256(input) };
+}
 
-  const id = randomUUID();
-  const storageKey = `${prefix}/${id}.webp`;
-  const thumbKey = `${prefix}/${id}_thumb.webp`;
-  await storage().put(storageKey, main.data, "image/webp");
-  await storage().put(thumbKey, thumb, "image/webp");
-  return { storageKey, thumbKey, width: main.info.width, height: main.info.height, sha256: sha256(input) };
+/** Neuer Ausschnitt aus einem gespeicherten Original: legt neues Anzeige- und Vorschaubild an. */
+export async function recropStoredImage(sourceKey: string, prefix: string, crop: CropPct) {
+  const src = await storage().get(sourceKey);
+  if (!src) throw new UploadError("Das Originalbild wurde nicht gefunden.");
+  return storeVariants(prefix, await renderVariants(src, crop));
 }
 
 /** Private Dokumente (Ausweise etc.): Neu-Encodierung, kein Thumbnail, eigener Präfix. */

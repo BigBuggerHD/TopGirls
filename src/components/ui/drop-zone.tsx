@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ImagePlus, X } from "lucide-react";
+import { Crop, ImagePlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
@@ -27,9 +27,10 @@ function usePreviews(files: File[]) {
 /**
  * Feld zum Hineinziehen von Bildern mit Vorschau; darunter „Durchsuchen“ zur manuellen Auswahl.
  * Einzelbild (multiple = false): eine neue Auswahl ersetzt die vorherige; `current` zeigt das gespeicherte Bild.
+ * `previewOf`: eigene Vorschau je Datei (z. B. der gewählte Ausschnitt); `onEdit`: Knopf „Zuschneiden“ je neuer Datei.
  */
 export function DropZone({
-  files, onChange, multiple = false, current, label, hint, disabled = false, onErrors, aspect = "aspect-[3/4]",
+  files, onChange, multiple = false, current, label, hint, disabled = false, onErrors, aspect = "aspect-[3/4]", previewOf, onEdit,
 }: {
   files: File[];
   onChange: (files: File[]) => void;
@@ -40,10 +41,19 @@ export function DropZone({
   disabled?: boolean;
   onErrors?: (errors: string[]) => void;
   aspect?: string;
+  previewOf?: (file: File) => string | undefined;
+  onEdit?: (file: File) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const previews = usePreviews(files);
+  const raw = usePreviews(files);
+  const previews = files.map((f, i) => previewOf?.(f) ?? raw[i]);
+  const editButton = (f: File) => onEdit ? (
+    <button type="button" aria-label={`${f.name} zuschneiden`} title="Zuschneiden" onClick={(e) => { e.stopPropagation(); onEdit(f); }}
+      className="absolute bottom-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black hover:text-gold">
+      <Crop className="size-3.5" />
+    </button>
+  ) : null;
 
   const add = (list: FileList | null) => {
     if (!list || disabled) return;
@@ -90,6 +100,7 @@ export function DropZone({
                   <X className="size-3.5" />
                 </button>
               ) : null}
+              {files.length ? editButton(files[0]) : null}
             </div>
             <div className="text-center text-sm text-muted sm:text-left">
               <ImagePlus className="mx-auto mb-2 size-6 text-gold sm:mx-0" />
@@ -109,6 +120,7 @@ export function DropZone({
                   className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black">
                   <X className="size-3.5" />
                 </button>
+                {editButton(f)}
               </div>
             ))}
             <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-lg border border-dashed border-border text-center text-xs text-subtle">

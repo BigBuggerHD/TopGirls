@@ -10,7 +10,7 @@
 | SQL-Injection | Prisma (parametrisiert); Raw-Queries ausschließlich als Tagged Templates |
 | Eingaben | Zod-Validierung aller Formulare und APIs |
 | Open Redirect | `safeRedirectPath()`; Werbe-Klicks nur zu internen Pfaden oder https-Zielen aus geprüften Buchungen |
-| Uploads | Größenlimit, Magic Bytes, Pixel-Limit, Neu-Encodierung (Entfernung von EXIF/GPS), private Ablage, Auslieferung mit Zugriffsprüfung und `nosniff` |
+| Uploads | Größenlimit, Magic Bytes, Pixel-Limit, Neu-Encodierung (Entfernung von EXIF/GPS), private Ablage, Auslieferung mit Zugriffsprüfung und `nosniff`. Sedcard-Bilder: Ausschnitt (3:4) wählt die Inhaberin selbst; das unbeschnittene Original (ebenfalls neu encodiert) ist nur für Inhaberin und Team abrufbar, ohne Cache, und wird mit dem Bild gelöscht |
 | Zugriffskontrolle | RBAC (`src/lib/rbac.ts`) in allen Layouts, Actions und APIs; Eigentumsprüfung bei allen Objekten |
 | Protokollierung | Audit-Log für Anmeldungen, Moderations- und Admin-Aktionen, Token-Buchungen, Datenexporte (IP nur als gekürzter, gesalzener Hash) |
 | DSGVO | Datenexport (Art. 15/20), Kontolöschung mit Anonymisierung (Art. 17), Löschung von Ausweisdokumenten nach Prüfung, nur technisch notwendige Cookies, aggregierte Statistiken |

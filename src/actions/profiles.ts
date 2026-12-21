@@ -10,7 +10,7 @@ import { can, isStaff } from "@/lib/rbac";
 import { getSettings } from "@/lib/settings";
 import { slugify, randomSuffix } from "@/lib/utils";
 import { checkProfileText } from "@/lib/content-filter";
-import { processAndStoreImage, storePrivateDocument, UploadError } from "@/lib/storage/images";
+import { parseCrop, processAndStoreImage, recropStoredImage, storePrivateDocument, UploadError } from "@/lib/storage/images";
 import { storage } from "@/lib/storage";
 import { rateLimit } from "@/lib/rate-limit";
 import { hmacSha256Hex, safeEqual } from "@/lib/crypto";
@@ -343,12 +343,13 @@ export async function uploadProfileImageAction(fd: FormData): Promise<ActionStat
   if (existing.length >= settings.maxImagesPerProfile) return { ok: false, message: `${file.name}: Es sind maximal ${settings.maxImagesPerProfile} Bilder pro Sedcard erlaubt.` };
 
   try {
-    const img = await processAndStoreImage(file, `profiles/${p.id}`);
+    const img = await processAndStoreImage(file, `profiles/${p.id}`, parseCrop(fd.get("crop")));
     // Abgleich mit gesperrten Bildern (Hash-Sperrliste)
     const blocked = await db.profileImage.findFirst({ where: { sha256: img.sha256, status: "REJECTED", rejectReason: { startsWith: "[SPERRE]" } } });
     if (blocked) {
       await storage().delete(img.storageKey);
       await storage().delete(img.thumbKey);
+      await storage().delete(img.originalKey);
       return { ok: false, message: `${file.name}: Dieses Bild wurde gesperrt und darf nicht verwendet werden.` };
     }
     const hasCover = existing.some((e) => e.isCover);
@@ -370,6 +371,32 @@ export async function uploadProfileImageAction(fd: FormData): Promise<ActionStat
   return { ok: true, message: "Hochgeladen." };
 }
 
+/**
+ * Vorhandenes Bild neu zuschneiden (Ausschnitt aus dem Original).
+ * Ältere Bilder ohne gespeichertes Original: Das bisherige (unbeschnittene) Anzeigebild dient als Original.
+ * Der Prüfstatus bleibt erhalten – ein Ausschnitt zeigt nichts, was nicht schon im geprüften Bild war.
+ */
+export async function recropImageAction(imageId: string, rawCrop: string): Promise<ActionState> {
+  const user = await requireUser();
+  const img = await db.profileImage.findUnique({ where: { id: imageId }, include: { profile: { select: { ownerId: true } } } });
+  if (!img || (img.profile.ownerId !== user.id && !isStaff(user.role))) return { ok: false, message: "Bild nicht gefunden." };
+  const crop = parseCrop(rawCrop);
+  if (!crop) return { ok: false, message: "Ungültiger Ausschnitt." };
+  if (!rateLimit(`recrop:${user.id}`, 60, 60 * 60_000).ok) return { ok: false, message: "Zu viele Änderungen. Bitte versuche es später erneut." };
+  const sourceKey = img.originalKey ?? img.storageKey;
+  try {
+    const next = await recropStoredImage(sourceKey, `profiles/${img.profileId}`, crop);
+    await db.profileImage.update({ where: { id: img.id }, data: { ...next, originalKey: sourceKey, crop } });
+  } catch (e) {
+    return { ok: false, message: e instanceof UploadError ? e.message : "Zuschneiden fehlgeschlagen." };
+  }
+  // alte Fassungen entfernen (das Original bleibt)
+  if (img.storageKey !== sourceKey) await storage().delete(img.storageKey).catch(() => {});
+  await storage().delete(img.thumbKey).catch(() => {});
+  revalidatePath(`/dashboard/sedcards/${img.profileId}`);
+  return { ok: true, message: "Ausschnitt gespeichert." };
+}
+
 export async function deleteImageAction(fd: FormData) {
   const user = await requireUser();
   const img = await db.profileImage.findUnique({ where: { id: String(fd.get("imageId")) }, include: { profile: true } });
@@ -377,6 +404,7 @@ export async function deleteImageAction(fd: FormData) {
   await db.profileImage.delete({ where: { id: img.id } });
   await storage().delete(img.storageKey).catch(() => {});
   await storage().delete(img.thumbKey).catch(() => {});
+  if (img.originalKey) await storage().delete(img.originalKey).catch(() => {});
   if (img.isCover) {
     const next = await db.profileImage.findFirst({ where: { profileId: img.profileId }, orderBy: { sortOrder: "asc" } });
     if (next) await db.profileImage.update({ where: { id: next.id }, data: { isCover: true } });
@@ -473,6 +501,7 @@ export async function deleteProfileAction(fd: FormData) {
   for (const img of images) {
     await storage().delete(img.storageKey).catch(() => {});
     await storage().delete(img.thumbKey).catch(() => {});
+    if (img.originalKey) await storage().delete(img.originalKey).catch(() => {});
   }
   await audit(user.id, "profile.delete", { type: "Profile", id: p.id }, { stageName: p.stageName });
   redirect("/dashboard/sedcards?geloescht=1");
