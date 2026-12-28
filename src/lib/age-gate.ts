@@ -68,7 +68,8 @@ export function isAgeGateExempt(pathname: string): boolean {
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
     pathname === "/favicon.ico" ||
-    pathname === "/icon.svg" ||
+    pathname === "/icon.png" ||
+    pathname === "/apple-icon.png" ||
     // Web-App: Manifest, Service Worker und Symbole lädt der Browser ohne Cookies
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
@@ -92,7 +93,8 @@ export function isAllowedWhenDenied(pathname: string): boolean {
     pathname.startsWith("/_next/") ||
     pathname.startsWith("/brand/") ||
     pathname === "/favicon.ico" ||
-    pathname === "/icon.svg" ||
+    pathname === "/icon.png" ||
+    pathname === "/apple-icon.png" ||
     /^\/api\/payments\/[a-z-]+\/webhook$/.test(pathname)
   );
 }
