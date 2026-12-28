@@ -14,6 +14,7 @@ import { ReportDialog } from "@/components/report/report-dialog";
 import { Gallery } from "@/components/profiles/gallery";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Marktplatz-Inserat" };
 
@@ -86,22 +87,45 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
         <Alert variant="info" className="mb-6">Dieses Inserat ist noch nicht online. <Link href={`/dashboard/marktplatz/${l.id}/bearbeiten?schritt=2`} className="text-gold underline">Adresse & Kontaktdaten ausfüllen und veröffentlichen</Link></Alert>
       ) : null}
       <Link href={`/dashboard/marktplatz?kategorie=${l.category.slug}`} className="text-xs text-subtle hover:text-gold">← {l.category.name}</Link>
-      <div className="mt-3 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Gallery name={l.title} images={images} aspect="aspect-[4/3]" />
+      <div className="mt-3 grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="self-start"><Gallery name={l.title} images={images} aspect="aspect-[4/3]" /></div>
+        {/* Wie bei der Sedcard: Name, Adresse – Trennstrich – Kontakt */}
         <div>
-          {l.unitType ? <p className="text-[11px] uppercase tracking-wider text-gold">{labelOf(UNIT_TYPES, l.unitType)}</p> : null}
-          <h1 className="mt-1 font-display text-4xl text-white">{l.title}</h1>
-          {address ? <p className="mt-3 flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0 text-gold" /> {address}</p> : null}
-          <div className="mt-5 flex flex-wrap gap-2">
-            {l.rentalTypes.map((r) => <span key={r} className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-xs text-foreground">{labelOf(RENTAL_TYPES, r)}</span>)}
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge>{l.category.name}</Badge>
+            {l.unitType ? <Badge variant="rose">{labelOf(UNIT_TYPES, l.unitType)}</Badge> : null}
           </div>
-          <p className="mt-4 text-sm text-gold">Preise individuell nach Absprache</p>
-          <div className="mt-6">{contact}</div>
+          <h1 className="mt-4 font-display text-5xl text-white">{l.title}</h1>
+          {address ? <p className="mt-3 flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0 text-gold" /> {address}</p> : null}
+
+          <div className="gold-hairline my-8" />
+
+          <section>
+            <h2 className="mb-4 font-display text-2xl text-white">Kontakt</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              {phone ? <Button asChild size="lg" className="w-full"><a href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone /> {formatPhone(phone)}</a></Button> : null}
+              {wa ? <Button asChild size="lg" variant="outline" className="w-full"><a href={whatsappLink(wa, WHATSAPP_GREETING_LISTING)} target="_blank" rel="noopener noreferrer nofollow"><MessageCircle /> WhatsApp</a></Button> : null}
+              {tg ? <Button asChild size="lg" variant="outline" className="w-full"><a href={tg} target="_blank" rel="noopener noreferrer nofollow"><Send /> Telegram</a></Button> : null}
+              {l.contactEmail ? <Button asChild size="lg" variant="outline" className="w-full"><a href={`mailto:${l.contactEmail}`}><Mail /> E-Mail senden</a></Button> : null}
+            </div>
+            {!phone && !wa && !tg && !l.contactEmail ? <p className="text-sm text-subtle">Noch keine Kontaktdaten hinterlegt.</p> : null}
+            {own && l.status !== "REMOVED" ? (
+              <Button asChild variant="ghost" size="sm" className="mt-4"><Link href={`/dashboard/marktplatz/${l.id}/bearbeiten`}><Pencil /> Inserat bearbeiten</Link></Button>
+            ) : null}
+          </section>
         </div>
       </div>
 
+      <section className="mt-12">
+        <h2 className="font-display text-2xl text-white">Vermietung</h2>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {l.rentalTypes.map((r) => <span key={r} className="rounded-full border border-gold/50 bg-gold/10 px-3 py-1 text-sm text-foreground">{labelOf(RENTAL_TYPES, r)}</span>)}
+          <span className="ml-1 text-sm text-gold">Preise individuell nach Absprache</span>
+        </div>
+      </section>
+
       {facts.length ? (
-        <dl className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {facts.map(([k, v]) => (
             <div key={k} className="rounded-lg border border-border bg-surface px-4 py-3">
               <dt className="text-[11px] uppercase tracking-wider text-subtle">{k}</dt>
