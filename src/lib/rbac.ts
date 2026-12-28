@@ -13,7 +13,6 @@ export const PERMISSIONS = [
   "tokens.buy",
   "stats.view",
   "marketplace.post",
-  "messages.use",
   "forum.use",
   "verification.request",
   // Moderation
@@ -44,7 +43,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 
 const BUSINESS: Permission[] = [
   "dashboard.access", "profile.own", "promotion.book", "ads.book", "tokens.buy", "stats.view",
-  "marketplace.post", "messages.use", "forum.use", "verification.request",
+  "marketplace.post", "forum.use", "verification.request",
 ];
 
 const MODERATION: Permission[] = [
@@ -64,7 +63,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   APARTMENT: MEMBER_PERMISSIONS,
   CLUB: MEMBER_PERMISSIONS,
   MASSAGE_STUDIO: MEMBER_PERMISSIONS,
-  MODERATOR: ["dashboard.access", "messages.use", "forum.use", ...MODERATION],
+  MODERATOR: ["dashboard.access", "forum.use", ...MODERATION],
   ADMIN: [...PERMISSIONS],
 };
 

@@ -19,7 +19,7 @@ export default function Page() {
         <li>JPEG, PNG oder WebP, max. 10 MB. Metadaten werden entfernt.</li>
         <li>Jedes Bild wird vor der Veröffentlichung geprüft. Gesperrte Bilder werden per Prüfsumme erkannt und können nicht erneut hochgeladen werden.</li>
       </ul>
-      <h2>Forum & Nachrichten</h2>
+      <h2>Forum</h2>
       <ul>{FORUM_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
       <h2>Durchsetzung</h2>
       <p>Verstöße führen je nach Schwere zur Ablehnung, Entfernung, befristeten oder dauerhaften Sperrung. Entscheidungen werden begründet. Du kannst über <a href="mailto:[beschwerde@domain.de]">[beschwerde@domain.de]</a> widersprechen.</p>

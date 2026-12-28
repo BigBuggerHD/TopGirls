@@ -72,7 +72,7 @@ export default async function DashboardHome({ searchParams }: { searchParams: Pr
         ) : (
           <section className="rounded-xl border border-border bg-surface p-6">
             <h2 className="font-display text-2xl text-white">Entdecken</h2>
-            <p className="mt-2 text-sm text-muted">Durchsuche geprüfte Profile und kontaktiere Inserentinnen direkt über das interne Nachrichtensystem.</p>
+            <p className="mt-2 text-sm text-muted">Durchsuche geprüfte Profile. Die Kontaktdaten (Telefon, WhatsApp, Telegram) findest du direkt auf der Sedcard.</p>
             <Button asChild className="mt-4"><Link href="/suche">Zur Suche <ArrowRight /></Link></Button>
           </section>
         )}

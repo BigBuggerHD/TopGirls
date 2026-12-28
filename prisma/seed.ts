@@ -460,25 +460,10 @@ const CITIES = [["Berlin", "10115", "Berlin"], ["Hamburg", "20095", "Hamburg"], 
     { threadId: t4.id, authorId: extraProviders[0].id, body: "Danke! Der hat bei mir auch schon angerufen, ich habe abgesagt." },
   ] });
 
-  // ── Nachrichten ──
-  const conv = await db.conversation.create({
-    data: {
-      subject: "Anfrage zu Lara", profileId: profileIds[6],
-      participants: { create: [{ userId: visitor.id, lastReadAt: new Date() }, { userId: provider.id }] },
-    },
-  });
-  await db.message.createMany({ data: [
-    { conversationId: conv.id, senderId: visitor.id, body: "Hallo Lara, ich interessiere mich für einen Termin am Freitagabend. Ist das möglich?", createdAt: new Date(Date.now() - 3600_000 * 5) },
-    { conversationId: conv.id, senderId: provider.id, body: "Hallo Max, danke für deine Nachricht. Freitag ab 19 Uhr passt. Melde dich gerne telefonisch.", createdAt: new Date(Date.now() - 3600_000 * 4) },
-    { conversationId: conv.id, senderId: visitor.id, body: "Super, ich melde mich!", createdAt: new Date(Date.now() - 3600_000 * 3) },
-  ] });
-  const badMsg = await db.message.create({ data: { conversationId: conv.id, senderId: visitor.id, body: "Beispiel für eine gemeldete Nachricht (Demo).", createdAt: new Date(Date.now() - 3600_000 * 2) } });
-
   // ── Meldungen ──
   await db.report.createMany({ data: [
     { reporterId: visitor.id, targetType: "PROFILE", targetId: profileIds[3], reason: "IDENTITY_MISUSE", details: "Demo-Meldung: Die Bilder erscheinen auch auf einer anderen Website unter anderem Namen.", priority: 60 },
     { reporterEmail: "hinweis@example.com", targetType: "LISTING", targetId: (await db.marketplaceListing.findFirstOrThrow()).id, reason: "FRAUD", details: "Demo-Meldung: Der Vermieter verlangt Vorkasse per Gutschein.", priority: 50 },
-    { reporterId: provider.id, targetType: "MESSAGE", targetId: badMsg.id, reason: "OTHER", details: "Demo-Meldung: Bitte prüfen.", priority: 10 },
   ] });
 
   // ── Identitätsprüfung (ausstehend) ──
@@ -487,7 +472,6 @@ const CITIES = [["Berlin", "10115", "Berlin"], ["Hamburg", "20095", "Hamburg"], 
   await db.identityVerification.create({ data: { userId: newProvider.id, docType: "ID_CARD", documentKey: docKey, birthYear: 2002, status: "PENDING" } });
 
   await db.notification.createMany({ data: [
-    { userId: provider.id, title: "Neue Nachricht", body: "Max Besucher hat dir zu „Lara“ geschrieben.", link: `/dashboard/nachrichten/${conv.id}` },
     { userId: agency.id, title: "Sedcard in Prüfung", body: "„Noemi“ wurde zur Prüfung eingereicht.", link: "/dashboard/sedcards" },
   ] });
 

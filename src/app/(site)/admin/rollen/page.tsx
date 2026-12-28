@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/alert";
 
 const P_LABELS: Record<string, string> = {
   "dashboard.access": "Dashboard", "profile.own": "Eigene Sedcard", "profile.multiple": "Mehrere Sedcards", "promotion.book": "Premium buchen", "ads.book": "Werbung buchen",
-  "tokens.buy": "Token kaufen", "stats.view": "Statistiken", "marketplace.post": "Marktplatz-Inserate", "messages.use": "Nachrichten", "forum.use": "Forum", "verification.request": "Verifizierung beantragen",
+  "tokens.buy": "Token kaufen", "stats.view": "Statistiken", "marketplace.post": "Marktplatz-Inserate", "forum.use": "Forum", "verification.request": "Verifizierung beantragen",
   "moderation.access": "Moderationsbereich", "moderation.profiles": "Sedcards prüfen", "moderation.images": "Bilder prüfen", "moderation.marketplace": "Marktplatz moderieren", "moderation.forum": "Forum moderieren",
   "moderation.reports": "Meldungen bearbeiten", "moderation.messages": "Gemeldete Nachrichten", "moderation.verifications": "ID-Prüfungen", "moderation.ads": "Werbung prüfen",
   "admin.users": "Benutzer verwalten", "admin.roles": "Rollen vergeben", "admin.categories": "Kategorien", "admin.filters": "Filter", "admin.ads": "Werbeflächen", "admin.products": "Produkte & Preise",

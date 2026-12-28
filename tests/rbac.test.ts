@@ -7,7 +7,7 @@ describe("Rollen & Rechte", () => {
     expect(ASSIGNABLE_ROLES).toEqual(["MEMBER", "MODERATOR", "ADMIN"]);
   });
   it("Mitglieder haben alle Inserenten-Funktionen inkl. mehrerer Sedcards", () => {
-    for (const p of ["profile.own", "profile.multiple", "promotion.book", "ads.book", "tokens.buy", "marketplace.post", "messages.use", "forum.use"] as const) {
+    for (const p of ["profile.own", "profile.multiple", "promotion.book", "ads.book", "tokens.buy", "marketplace.post", "forum.use"] as const) {
       expect(can("MEMBER", p)).toBe(true);
     }
   });

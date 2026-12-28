@@ -3,7 +3,6 @@ import { headers } from "next/headers";
 import { requirePermission } from "@/lib/auth/session";
 import { can, ROLE_LABELS } from "@/lib/rbac";
 import { db } from "@/lib/db";
-import { countUnreadConversations } from "@/lib/queries/messages";
 import { SideNav, type NavItem } from "@/components/dashboard/sidebar";
 import { InstallAppButton } from "@/components/pwa/install-button";
 
@@ -13,10 +12,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Rücksprung nach dem Login: die ursprünglich aufgerufene Dashboard-Seite (von der Middleware gesetzt)
   const here = (await headers()).get("x-pathname") ?? "";
   const user = await requirePermission("dashboard.access", here.startsWith("/dashboard") ? here : "/dashboard");
-  const [unreadConvs, unreadNotes] = await Promise.all([
-    countUnreadConversations(user.id),
-    db.notification.count({ where: { userId: user.id, readAt: null } }),
-  ]);
+  const unreadNotes = await db.notification.count({ where: { userId: user.id, readAt: null } });
 
   const items: (NavItem & { show: boolean })[] = [
     { href: "/dashboard", label: "Übersicht", icon: "LayoutDashboard", show: true },
@@ -26,7 +22,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: "/dashboard/tokens", label: "Token-Guthaben", icon: "Coins", show: can(user.role, "tokens.buy") },
     { href: "/dashboard/statistiken", label: "Statistiken", icon: "BarChart3", show: can(user.role, "stats.view") },
     { href: "/dashboard/marktplatz", label: "Marktplatz", icon: "Store", show: can(user.role, "marketplace.post") },
-    { href: "/dashboard/nachrichten", label: "Nachrichten", icon: "MessageSquare", show: can(user.role, "messages.use"), badge: unreadConvs || undefined },
     { href: "/forum", label: "Forum", icon: "MessagesSquare", show: can(user.role, "forum.use") },
     { href: "/dashboard/benachrichtigungen", label: "Benachrichtigungen", icon: "Bell", show: true, badge: unreadNotes || undefined },
     { href: "/dashboard/zahlungen", label: "Zahlungen", icon: "CreditCard", show: can(user.role, "tokens.buy") },
