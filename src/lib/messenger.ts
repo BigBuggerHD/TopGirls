@@ -3,8 +3,11 @@ import { phoneDigits } from "@/lib/phone";
 /** Vorausgefüllter Text, wenn ein Kunde über die Sedcard einen WhatsApp-Chat öffnet. */
 export const WHATSAPP_GREETING = "Hallo, ich habe deine Sedcard auf Top Girls gesehen.";
 
-export function whatsappLink(e164: string): string {
-  return `https://wa.me/${phoneDigits(e164)}?text=${encodeURIComponent(WHATSAPP_GREETING)}`;
+/** Vorausgefüllter Text für WhatsApp aus einem Marktplatz-Inserat. */
+export const WHATSAPP_GREETING_LISTING = "Hallo, ich habe dein Inserat auf Top Girls gesehen.";
+
+export function whatsappLink(e164: string, greeting = WHATSAPP_GREETING): string {
+  return `https://wa.me/${phoneDigits(e164)}?text=${encodeURIComponent(greeting)}`;
 }
 
 /** Mit Benutzername funktioniert der Link immer; über die Nummer nur, wenn sie in Telegram auffindbar ist. */

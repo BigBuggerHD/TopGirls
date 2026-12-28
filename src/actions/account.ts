@@ -74,6 +74,7 @@ export async function deleteAccountAction(_: ActionState, fd: FormData): Promise
   if (!(await verifyPassword(full.passwordHash, String(fd.get("password") ?? "")))) return { ok: false, message: "Das Passwort ist falsch." };
 
   const images = await db.profileImage.findMany({ where: { profile: { ownerId: user.id } } });
+  const listingImages = await db.marketplaceImage.findMany({ where: { listing: { ownerId: user.id } } });
   const docs = await db.identityVerification.findMany({ where: { userId: user.id } });
   const ads = await db.adBooking.findMany({ where: { userId: user.id, imageKey: { not: null } } });
   await db.$transaction([
@@ -89,7 +90,7 @@ export async function deleteAccountAction(_: ActionState, fd: FormData): Promise
       data: { status: "DELETED", email: `geloescht-${user.id}@invalid.local`, displayName: "Gelöschtes Konto", companyName: null, passwordHash: await hashPassword(randomToken()), emailVerifiedAt: null },
     }),
   ]);
-  for (const k of [...images.flatMap((i) => [i.storageKey, i.thumbKey]), ...docs.flatMap((d) => [d.documentKey, d.selfieKey]), ...ads.map((a) => a.imageKey)]) {
+  for (const k of [...[...images, ...listingImages].flatMap((i) => [i.storageKey, i.thumbKey, i.originalKey]), ...docs.flatMap((d) => [d.documentKey, d.selfieKey]), ...ads.map((a) => a.imageKey)]) {
     if (k) await storage().delete(k).catch(() => {});
   }
   await audit(user.id, "user.self_delete");

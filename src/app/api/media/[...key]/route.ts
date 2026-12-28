@@ -13,6 +13,7 @@ import { getVisitorCountry } from "@/lib/geo";
  *  - Altersbestätigung (zusätzlich zur Middleware)
  *  - öffentliche Bilder nur, wenn freigegeben UND Sedcard veröffentlicht
  *  - ungeprüfte Bilder nur für Eigentümer und Moderation
+ *  - Marktplatz-Fotos nur für angemeldete Mitglieder (veröffentlichte Inserate)
  *  - private Dateien (Nachweise, Echtheits-Videos/-Fotos) ausschließlich für Moderation
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ key: string[] }> }) {
@@ -49,6 +50,19 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ key:
       // Einstellung „Bilder verschwommen für Gäste“: nicht angemeldete Besucher erhalten eine unscharfe Fassung
       blurForGuest = img.profile.blurForGuests && !user;
       publicCache = isPublic && !img.profile.blurForGuests && !isOriginal;
+    }
+  } else if (key.startsWith("marketplace/")) {
+    // Marktplatz-Fotos: wie der Marktplatz selbst nur für angemeldete Mitglieder; Original nur Eigentümer/Moderation
+    const img = await db.marketplaceImage.findFirst({
+      where: { OR: [{ storageKey: key }, { thumbKey: key }, { originalKey: key }] },
+      select: { storageKey: true, thumbKey: true, listing: { select: { status: true, ownerId: true, owner: { select: { status: true } } } } },
+    });
+    if (img) {
+      const isOwner = img.listing.ownerId === user?.id;
+      const canMod = !!user && can(user.role, "moderation.marketplace");
+      const visible = img.listing.status === "PUBLISHED" && img.listing.owner.status === "ACTIVE" && !!user && can(user.role, "marketplace.post");
+      isOriginal = key !== img.storageKey && key !== img.thumbKey;
+      allowed = isOriginal ? isOwner || canMod : visible || isOwner || canMod;
     }
   } else if (key.startsWith("ads/")) {
     const ad = await db.adBooking.findFirst({ where: { imageKey: key }, select: { status: true, userId: true } });

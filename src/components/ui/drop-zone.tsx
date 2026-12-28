@@ -112,7 +112,7 @@ export function DropZone({
           // Mehrere: Vorschau-Kacheln
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {files.map((f, i) => (
-              <div key={`${f.name}-${i}`} className="relative aspect-[3/4] overflow-hidden rounded-lg bg-surface-2">
+              <div key={`${f.name}-${i}`} className={cn("relative overflow-hidden rounded-lg bg-surface-2", aspect)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={previews[i]} alt={f.name} className="absolute inset-0 size-full object-cover" />
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-semibold uppercase text-background">Neu</span>
@@ -123,7 +123,7 @@ export function DropZone({
                 {editButton(f)}
               </div>
             ))}
-            <div className="flex aspect-[3/4] flex-col items-center justify-center rounded-lg border border-dashed border-border text-center text-xs text-subtle">
+            <div className={cn("flex flex-col items-center justify-center rounded-lg border border-dashed border-border text-center text-xs text-subtle", aspect)}>
               <ImagePlus className="mb-1 size-5 text-gold" /> Weitere hierher ziehen
             </div>
           </div>

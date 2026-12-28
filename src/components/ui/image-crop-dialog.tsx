@@ -7,8 +7,8 @@ import { Button } from "./button";
 
 /** Seitenverhältnis aller Sedcard-Bilder (Vorschaukarten, Banner, Galerie). */
 export const IMAGE_ASPECT = 3 / 4;
-/** Mindestgröße des Ausschnitts in Pixeln (Server prüft dasselbe). */
-const MIN_W = 240, MIN_H = 320;
+/** Mindestgröße des Ausschnitts in Pixeln (Server prüft dasselbe; quer vertauscht). */
+const MIN_SHORT = 240, MIN_LONG = 320;
 
 export type CropResult = { pct: Area; px: Area };
 
@@ -16,8 +16,10 @@ export type CropResult = { pct: Area; px: Area };
  * Bild selbst zuschneiden: Ausschnitt verschieben (ziehen) und zoomen (Regler, Mausrad, zwei Finger).
  * Der Rahmen hat das Format 3:4 – genau das ist später auf der Sedcard und in den Vorschaukarten zu sehen.
  */
-export function ImageCropDialog({ src, title, initial, busy = false, cancelLabel = "Abbrechen", onApply, onCancel }: {
+export function ImageCropDialog({ src, title, initial, busy = false, cancelLabel = "Abbrechen", onApply, onCancel, aspect = IMAGE_ASPECT, description }: {
   src: string | null;
+  aspect?: number;
+  description?: string;
   title: string;
   initial?: Area | null;
   busy?: boolean;
@@ -29,11 +31,12 @@ export function ImageCropDialog({ src, title, initial, busy = false, cancelLabel
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<CropResult | null>(null);
   useEffect(() => { setCrop({ x: 0, y: 0 }); setZoom(1); setArea(null); }, [src]);
-  const tooSmall = !!area && (area.px.width < MIN_W || area.px.height < MIN_H);
+  const [minW, minH] = aspect >= 1 ? [MIN_LONG, MIN_SHORT] : [MIN_SHORT, MIN_LONG];
+  const tooSmall = !!area && (area.px.width < minW || area.px.height < minH);
 
   return (
     <Dialog open={!!src} onOpenChange={(o) => { if (!o && !busy) onCancel(); }}>
-      <DialogContent className="max-w-2xl" title={title} description="Verschiebe das Bild und zoome, bis der Ausschnitt passt. Der Rahmen zeigt genau, was auf deiner Sedcard und in den Vorschaukarten zu sehen ist.">
+      <DialogContent className="max-w-2xl" title={title} description={description ?? "Verschiebe das Bild und zoome, bis der Ausschnitt passt. Der Rahmen zeigt genau, was auf deiner Sedcard und in den Vorschaukarten zu sehen ist."}>
         {src ? (
           <div className="space-y-4">
             <div className="relative h-[55vh] max-h-[520px] min-h-[280px] overflow-hidden rounded-lg bg-black">
@@ -44,7 +47,7 @@ export function ImageCropDialog({ src, title, initial, busy = false, cancelLabel
                 zoom={zoom}
                 minZoom={1}
                 maxZoom={4}
-                aspect={IMAGE_ASPECT}
+                aspect={aspect}
                 showGrid
                 initialCroppedAreaPercentages={initial ?? undefined}
                 onCropChange={setCrop}
@@ -73,12 +76,12 @@ export function ImageCropDialog({ src, title, initial, busy = false, cancelLabel
 }
 
 /** Vorschau des Ausschnitts im Browser (für noch nicht hochgeladene Bilder). */
-export async function croppedPreview(src: string, px: Area): Promise<string> {
+export async function croppedPreview(src: string, px: Area, aspect = IMAGE_ASPECT): Promise<string> {
   const img = new Image();
   img.src = src;
   await img.decode();
   const canvas = document.createElement("canvas");
-  const w = 360, h = 480;
+  const [w, h] = aspect >= 1 ? [480, 360] : [360, 480];
   canvas.width = w; canvas.height = h;
   canvas.getContext("2d")!.drawImage(img, px.x, px.y, px.width, px.height, 0, 0, w, h);
   return await new Promise<string>((resolve) => canvas.toBlob((b) => resolve(b ? URL.createObjectURL(b) : src), "image/jpeg", 0.85));

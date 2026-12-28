@@ -614,26 +614,63 @@ enum ListingStatus {
 }
 
 model MarketplaceListing {
-  id             String              @id @default(cuid())
-  ownerId        String
-  owner          User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  categoryId     String
-  category       MarketplaceCategory @relation(fields: [categoryId], references: [id])
-  title          String
-  description    String
-  city           String
-  priceCents     Int?
-  priceUnit      String? // z. B. "pro Woche", "pro Monat"
-  contactEmail   String?
-  contactPhone   String?
-  status         ListingStatus       @default(PENDING_REVIEW)
-  moderationNote String?
-  publishedAt    DateTime?
-  expiresAt      DateTime?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  id               String              @id @default(cuid())
+  ownerId          String
+  owner            User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  categoryId       String
+  category         MarketplaceCategory @relation(fields: [categoryId], references: [id])
+  title            String
+  description      String
+  city             String
+  priceCents       Int?
+  priceUnit        String? // z. B. "pro Woche", "pro Monat"
+  contactEmail     String?
+  contactPhone     String?
+  // ── Apartmentvermietung (Kategorie „apartmentvermietung“) ──
+  objectType       String? // massage | erotik_massage | bordell | laufhaus | club | apartments
+  unitType         String? // einzel | mehrere
+  rentalTypes      String[] // tag | woche | monat | sonstige
+  features         String[] // Ausstattung (Schlüssel aus src/lib/apartment.ts)
+  bedSize          String?
+  floor            String?
+  pets             String? // ja | nein | absprache
+  smoking          String? // ja | nein
+  street           String?
+  houseNumber      String?
+  postalCode       String?
+  district         String?
+  showAddress      Boolean             @default(false) // false: öffentlich nur Bezirk, PLZ und Stadt
+  whatsappEnabled  Boolean             @default(false)
+  whatsappPhone    String? // eigene WhatsApp-Nummer (E.164); leer = contactPhone
+  telegramEnabled  Boolean             @default(false)
+  telegramUsername String?
+  images           MarketplaceImage[]
+  status           ListingStatus       @default(PENDING_REVIEW)
+  moderationNote   String?
+  publishedAt      DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
   @@index([status, categoryId])
+}
+
+/// Fotos eines Marktplatz-Inserats (Format 4:3, ohne Prüfung). Erstes Bild (sortOrder) = Titelbild.
+model MarketplaceImage {
+  id          String             @id @default(cuid())
+  listingId   String
+  listing     MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  storageKey  String             @unique
+  thumbKey    String
+  originalKey String?
+  crop        Json?
+  width       Int
+  height      Int
+  sha256      String
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+
+  @@index([listingId, sortOrder])
 }
 
 // ─────────────────────────────────────────────────────────────

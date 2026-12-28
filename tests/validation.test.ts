@@ -1,3 +1,5 @@
+import { apartmentSchema } from "@/lib/validation";
+import { ALL_FEATURES, RENTAL_TYPES, pickKnown } from "@/lib/apartment";
 import { describe, expect, it } from "vitest";
 import { ageFromBirthDate, parseEuroToCents, passwordSchema, registerSchema, reportSchema } from "@/lib/validation";
 import { formatDate, formatEuro } from "@/lib/format";
@@ -59,5 +61,28 @@ describe("Bildausschnitt", async () => {
     expect(parseCrop("kaputt")).toBeNull();
     expect(parseCrop(JSON.stringify({ x: 0, y: 0, width: 0, height: 50 }))).toBeNull();
     expect(parseCrop(null)).toBeNull();
+  });
+});
+
+describe("Apartmentvermietung", () => {
+  const base = { objectType: "laufhaus", title: "Laufhaus Test", unitType: "mehrere", street: "Invalidenstraße", houseNumber: "50", postalCode: "10115", city: "Berlin" };
+  it("akzeptiert gültige Angaben, Sonstiges optional", () => {
+    const r = apartmentSchema.safeParse(base);
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.description).toBe("");
+  });
+  it("lehnt unbekannte Objektart und fehlende Adresse ab", () => {
+    const r = apartmentSchema.safeParse({ ...base, objectType: "hotel", houseNumber: "", postalCode: "123" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(Object.keys(r.error.flatten().fieldErrors).sort()).toEqual(["houseNumber", "objectType", "postalCode"]);
+  });
+  it("Sonstiges höchstens 1000 Zeichen, Auswahlfelder nur bekannte Werte", () => {
+    expect(apartmentSchema.safeParse({ ...base, description: "x".repeat(1001) }).success).toBe(false);
+    expect(apartmentSchema.safeParse({ ...base, bedSize: "riesig" }).success).toBe(false);
+    expect(apartmentSchema.safeParse({ ...base, bedSize: "", floor: "eg", pets: "absprache", smoking: "nein" }).success).toBe(true);
+  });
+  it("Mehrfachauswahl: nur bekannte Werte, feste Reihenfolge, ohne Duplikate", () => {
+    expect(pickKnown(RENTAL_TYPES, ["monat", "x", "tag", "tag"])).toEqual(["tag", "monat"]);
+    expect(pickKnown(ALL_FEATURES, ["wifi", "hack"])).toEqual(["wifi"]);
   });
 });

@@ -4,14 +4,14 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 /** `mainId`: optionale ID für das große Anzeigebild (z. B. damit andere Elemente auf seine Unterkante ausgerichtet werden). */
-export function Gallery({ images, name, mainId }: { images: { id: string; src: string; thumb: string }[]; name: string; mainId?: string }) {
+export function Gallery({ images, name, mainId, aspect = "aspect-[3/4]" }: { images: { id: string; src: string; thumb: string }[]; name: string; mainId?: string; aspect?: string }) {
   const [active, setActive] = useState(0);
   if (images.length === 0) {
-    return <div id={mainId} className="flex aspect-[3/4] items-center justify-center rounded-xl border border-border bg-surface-2 font-display text-7xl text-gold/30">{name.slice(0, 1)}</div>;
+    return <div id={mainId} className={cn("flex items-center justify-center rounded-xl border border-border bg-surface-2 font-display text-7xl text-gold/30", aspect)}>{name.slice(0, 1)}</div>;
   }
   return (
     <div>
-      <div id={mainId} className="relative aspect-[3/4] overflow-hidden rounded-xl border border-border bg-surface-2">
+      <div id={mainId} className={cn("relative overflow-hidden rounded-xl border border-border bg-surface-2", aspect)}>
         <Image src={images[active].src} alt={`${name} – Bild ${active + 1} von ${images.length}`} fill sizes="(min-width:1024px) 40vw, 100vw" className="object-cover" priority unoptimized />
       </div>
       {images.length > 1 ? (

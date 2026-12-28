@@ -24,7 +24,8 @@ export function FancySelect({
 }) {
   const [value, setValue] = useState(defaultValue);
   const all = allowEmpty ? [{ value: "", label: placeholder }, ...options] : options;
-  const current = all.find((o) => o.value === value) ?? all[0];
+  // Pflichtauswahl ohne Vorauswahl: Platzhalter zeigen (nicht stillschweigend die erste Option)
+  const current = all.find((o) => o.value === value) ?? (allowEmpty ? all[0] : { value: "", label: placeholder });
   const choose = (v: string) => {
     setValue(v);
     onChange?.(v);

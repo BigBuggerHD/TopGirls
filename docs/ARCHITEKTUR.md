@@ -63,6 +63,8 @@ Vollständig: `prisma/schema.prisma`, Migration: `prisma/migrations/`.
 1. Entwurf im Assistenten → 2. Checkliste (Bild, Beschreibung, Kontakt, E-Mail bestätigt, Konto verifiziert, ggf. Einwilligungsnachweis) → 3. Erklärungen (Volljährigkeit, Freiwilligkeit, Bildrechte, Rechtskonformität) → 4. Status *In Prüfung* → 5. Moderation prüft Text, Bilder, Nachweise → *Veröffentlicht* (Laufzeit gem. Einstellungen) oder *Abgelehnt/Gesperrt* mit Begründung.
 Einmal geprüft bleibt geprüft: Änderungen an veröffentlichten Sedcards und Marktplatz-Inseraten gehen nicht erneut in die Prüfung (Marktplatz: außer der Inhaltsfilter schlägt an). Pausierte oder abgelaufene, bereits freigegebene Sedcards gehen beim erneuten Einreichen direkt online. Neue Bilder werden weiterhin einzeln freigegeben.
 
+Marktplatz – Apartmentvermietung: eigenes Formular (Objektart, Vermietungsart, Ausstattung, bis 10 Fotos im Format 4:3 mit Zuschnitt, Adresse mit Sichtbarkeits-Schalter, Kontakt inkl. WhatsApp/Telegram). Diese Inserate gehen **ohne Prüfung** sofort online; Kontaktdaten im Freitext werden beim Speichern abgelehnt. Auswahllisten: `src/lib/apartment.ts`. Fotos: Modell `MarketplaceImage`, Speicherort `marketplace/<inserat>/`, nur für angemeldete Mitglieder abrufbar.
+
 ## Bekannte Grenzen / nächste Schritte
 
 - Zertifizierte Altersverifikation (AVS) und automatisierte Bild-/Dokumentenprüfung sind nicht integriert (manuelle Prüfung).

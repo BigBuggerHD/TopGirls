@@ -21,7 +21,7 @@ export default async function AdminMarketplace({ searchParams }: { searchParams:
   const self = `/admin/marktplatz?ansicht=${pendingView ? "pruefung" : "alle"}`;
   return (
     <div>
-      <PageHeader title="Marktplatz-Moderation" description="Inserate prüfen, freigeben, ablehnen oder entfernen. Kategorien verwaltest du unter „Kategorien“." />
+      <PageHeader title="Marktplatz-Moderation" description="Inserate prüfen, freigeben, ablehnen oder entfernen. Apartment-Inserate gehen ohne Prüfung online und erscheinen nur unter „Alle“. Kategorien verwaltest du unter „Kategorien“." />
       <AdminFlash sp={sp} />
       <div className="mb-4 flex gap-1">
         <Link href="?ansicht=pruefung" className={cn("rounded-full px-3 py-1.5 text-xs", pendingView ? "bg-gold/15 text-gold" : "text-muted")}>In Prüfung</Link>
@@ -35,7 +35,7 @@ export default async function AdminMarketplace({ searchParams }: { searchParams:
                 <div>
                   <p className="text-xs text-gold">{l.category.name} · {l.city}</p>
                   <p className="font-display text-xl text-white">{l.title}</p>
-                  <p className="text-xs text-subtle">{l.owner.email} · {formatDateTime(l.updatedAt)} · {l.priceCents != null ? `${formatEuro(l.priceCents)} ${l.priceUnit ?? ""}` : "ohne Preis"}</p>
+                  <p className="text-xs text-subtle">{l.owner.email} · {formatDateTime(l.updatedAt)} · {l.priceCents != null ? `${formatEuro(l.priceCents)} ${l.priceUnit ?? ""}` : "ohne Preis"} · <Link href={`/dashboard/marktplatz/${l.id}`} className="text-gold hover:underline">ansehen</Link></p>
                 </div>
                 <Badge variant={l.status === "PUBLISHED" ? "success" : l.status === "PENDING_REVIEW" ? "warning" : "danger"}>{LISTING_STATUS[l.status]}</Badge>
               </div>

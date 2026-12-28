@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APARTMENT_NOTES_MAX, BED_SIZES, FLOORS, OBJECT_TYPES, PETS, SMOKING, UNIT_TYPES } from "@/lib/apartment";
 
 const trimmed = (min: number, max: number, msg?: string) =>
   z.string().trim().min(min, msg ?? `Mindestens ${min} Zeichen.`).max(max, `Höchstens ${max} Zeichen.`);
@@ -77,6 +78,36 @@ export const listingSchema = z.object({
   priceUnit: optionalText(40),
   contactEmail: z.string().trim().email("Ungültige E-Mail-Adresse.").optional().or(z.literal("").transform(() => undefined)),
   contactPhone: z.string().trim().regex(phoneRe, "Ungültige Telefonnummer.").optional().or(z.literal("").transform(() => undefined)),
+});
+
+/** Wert aus einer festen Auswahlliste (Pflicht). */
+const oneOf = (list: { value: string }[], msg: string) => z.string({ required_error: msg }).refine((v) => list.some((o) => o.value === v), msg);
+/** Wert aus einer festen Auswahlliste (optional; leer = nicht angegeben). */
+const optOneOf = (list: { value: string }[]) =>
+  z.string().optional().transform((v) => v || undefined).refine((v) => v === undefined || list.some((o) => o.value === v), "Ungültige Auswahl.");
+
+/** Marktplatz – Apartmentvermietung (Mehrfachauswahlen wie Vermietungsart und Ausstattung prüft die Aktion separat). */
+export const apartmentSchema = z.object({
+  objectType: oneOf(OBJECT_TYPES, "Bitte wähle die Objektart."),
+  title: trimmed(3, 100, "Bitte gib einen Namen an (mind. 3 Zeichen)."),
+  unitType: oneOf(UNIT_TYPES, "Bitte wähle, ob Einzel-Apartment oder mehrere Zimmer."),
+  description: z.string().trim().max(APARTMENT_NOTES_MAX, `Höchstens ${APARTMENT_NOTES_MAX} Zeichen.`).optional().transform((v) => v ?? ""),
+  bedSize: optOneOf(BED_SIZES),
+  floor: optOneOf(FLOORS),
+  pets: optOneOf(PETS),
+  smoking: optOneOf(SMOKING),
+  street: trimmed(2, 80, "Bitte gib die Straße an."),
+  houseNumber: z.string().trim().min(1, "Bitte gib die Hausnummer an.").max(10, "Höchstens 10 Zeichen.").regex(/^[0-9A-Za-z /-]*$/, "Ungültige Hausnummer."),
+  postalCode: z.string().trim().regex(/^\d{5}$/, "Bitte gib eine gültige fünfstellige Postleitzahl an."),
+  city: trimmed(2, 80, "Bitte gib eine Stadt an."),
+  district: optionalText(80),
+  showAddress: z.literal("on").optional(),
+  contactPhone: z.string().trim().max(30).optional(),
+  whatsappEnabled: z.literal("on").optional(),
+  whatsappPhone: z.string().trim().max(30).optional(),
+  telegramEnabled: z.literal("on").optional(),
+  telegramUsername: z.string().trim().max(60).optional(),
+  contactEmail: z.string().trim().email("Ungültige E-Mail-Adresse.").optional().or(z.literal("").transform(() => undefined)),
 });
 
 export const reportSchema = z.object({

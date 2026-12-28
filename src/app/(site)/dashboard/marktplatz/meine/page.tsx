@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { MarketplaceTabs } from "@/components/marketplace/tabs";
+import { APARTMENT_CATEGORY_SLUG } from "@/lib/apartment";
 
 export const metadata = { title: "Meine Marktplatz-Inserate" };
 
@@ -32,7 +33,7 @@ export default async function MyListingsPage({ searchParams }: { searchParams: P
               <TR key={l.id}>
                 <TD className="font-medium text-white"><Link href={`/dashboard/marktplatz/${l.id}`} className="hover:text-gold">{l.title}</Link>{l.status === "REJECTED" && l.moderationNote ? <p className="text-xs font-normal text-danger">{l.moderationNote}</p> : null}</TD>
                 <TD>{l.category.name}</TD>
-                <TD>{l.priceCents != null ? `${formatEuro(l.priceCents)} ${l.priceUnit ?? ""}` : "–"}</TD>
+                <TD>{l.category.slug === APARTMENT_CATEGORY_SLUG ? "nach Absprache" : l.priceCents != null ? `${formatEuro(l.priceCents)} ${l.priceUnit ?? ""}` : "–"}</TD>
                 <TD><Badge variant={l.status === "PUBLISHED" ? "success" : l.status === "PENDING_REVIEW" ? "warning" : l.status === "REJECTED" || l.status === "REMOVED" ? "danger" : "default"}>{LISTING_STATUS[l.status]}</Badge></TD>
                 <TD>{formatDate(l.expiresAt)}</TD>
                 <TD className="flex justify-end gap-2">
