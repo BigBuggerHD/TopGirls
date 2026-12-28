@@ -4,7 +4,7 @@ import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListingForm } from "@/components/marketplace/listing-form";
-import { ApartmentForm } from "@/components/marketplace/apartment-form";
+import { ApartmentObjectStep, ApartmentSteps } from "@/components/marketplace/apartment-form";
 import { APARTMENT_CATEGORY_SLUG } from "@/lib/apartment";
 
 export const metadata = { title: "Neues Inserat" };
@@ -41,8 +41,12 @@ export default async function NewListingPage({ searchParams }: { searchParams: P
     return (
       <div>
         {back}
-        <PageHeader title="Apartment inserieren" description="Dein Inserat ist nach dem Speichern sofort im Marktplatz sichtbar." />
-        <ApartmentForm images={[]} />
+        <PageHeader title="Apartment inserieren" description="Zwei Schritte: Objekt beschreiben, dann Adresse & Kontaktdaten – danach ist dein Inserat sofort online." />
+        <ApartmentSteps step={1} />
+        <section className="rounded-xl border border-border bg-surface p-5 sm:p-8">
+          <h2 className="mb-6 font-display text-2xl text-white">Objekt</h2>
+          <ApartmentObjectStep images={[]} />
+        </section>
       </div>
     );
   }

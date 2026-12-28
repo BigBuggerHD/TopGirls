@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { APARTMENT_NOTES_MAX, BED_SIZES, FLOORS, OBJECT_TYPES, PETS, SMOKING, UNIT_TYPES } from "@/lib/apartment";
+import { APARTMENT_NOTES_MAX, BED_SIZES, PETS, SMOKING, UNIT_TYPES } from "@/lib/apartment";
 
 const trimmed = (min: number, max: number, msg?: string) =>
   z.string().trim().min(min, msg ?? `Mindestens ${min} Zeichen.`).max(max, `Höchstens ${max} Zeichen.`);
@@ -86,16 +86,18 @@ const oneOf = (list: { value: string }[], msg: string) => z.string({ required_er
 const optOneOf = (list: { value: string }[]) =>
   z.string().optional().transform((v) => v || undefined).refine((v) => v === undefined || list.some((o) => o.value === v), "Ungültige Auswahl.");
 
-/** Marktplatz – Apartmentvermietung (Mehrfachauswahlen wie Vermietungsart und Ausstattung prüft die Aktion separat). */
-export const apartmentSchema = z.object({
-  objectType: oneOf(OBJECT_TYPES, "Bitte wähle die Objektart."),
+/** Marktplatz – Apartmentvermietung, Schritt 1 „Objekt“ (Vermietungsart und Ausstattung prüft die Aktion separat). */
+export const apartmentObjectSchema = z.object({
   title: trimmed(3, 100, "Bitte gib einen Namen an (mind. 3 Zeichen)."),
   unitType: oneOf(UNIT_TYPES, "Bitte wähle, ob Einzel-Apartment oder mehrere Zimmer."),
   description: z.string().trim().max(APARTMENT_NOTES_MAX, `Höchstens ${APARTMENT_NOTES_MAX} Zeichen.`).optional().transform((v) => v ?? ""),
   bedSize: optOneOf(BED_SIZES),
-  floor: optOneOf(FLOORS),
   pets: optOneOf(PETS),
   smoking: optOneOf(SMOKING),
+});
+
+/** Marktplatz – Apartmentvermietung, Schritt 2 „Adresse & Kontaktdaten“. */
+export const apartmentContactSchema = z.object({
   street: trimmed(2, 80, "Bitte gib die Straße an."),
   houseNumber: z.string().trim().min(1, "Bitte gib die Hausnummer an.").max(10, "Höchstens 10 Zeichen.").regex(/^[0-9A-Za-z /-]*$/, "Ungültige Hausnummer."),
   postalCode: z.string().trim().regex(/^\d{5}$/, "Bitte gib eine gültige fünfstellige Postleitzahl an."),

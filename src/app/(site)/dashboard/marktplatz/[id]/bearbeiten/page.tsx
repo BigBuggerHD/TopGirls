@@ -4,12 +4,15 @@ import { db } from "@/lib/db";
 import { mediaUrl } from "@/lib/media";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListingForm } from "@/components/marketplace/listing-form";
-import { ApartmentForm } from "@/components/marketplace/apartment-form";
-import { APARTMENT_CATEGORY_SLUG } from "@/lib/apartment";
+import { ApartmentContactStep, ApartmentObjectStep, ApartmentSteps } from "@/components/marketplace/apartment-form";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { APARTMENT_CATEGORY_SLUG, APARTMENT_STEPS } from "@/lib/apartment";
 
 export const metadata = { title: "Inserat bearbeiten" };
 
-export default async function EditListingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ schritt?: string }> }) {
   const user = await requirePermission("marketplace.post");
   const { id } = await params;
   const listing = await db.marketplaceListing.findFirst({
@@ -23,10 +26,22 @@ export default async function EditListingPage({ params }: { params: Promise<{ id
       id: i.id, thumb: mediaUrl(i.thumbKey)!, original: mediaUrl(i.originalKey ?? i.storageKey)!,
       crop: (i.crop as { x: number; y: number; width: number; height: number } | null) ?? null,
     }));
+    const step = (await searchParams).schritt === "2" ? 2 : 1;
+    const draft = listing.status !== "PUBLISHED";
     return (
       <div>
-        <PageHeader title="Apartment-Inserat bearbeiten" description="Änderungen sind nach dem Speichern sofort online." />
-        <ApartmentForm listing={listing} images={images} />
+        <PageHeader title={listing.title || "Apartment-Inserat"} description="Apartmentvermietung"
+          actions={listing.status === "PUBLISHED" ? <Button asChild variant="outline" size="sm"><Link href={`/dashboard/marktplatz/${listing.id}`}>Inserat ansehen</Link></Button> : undefined} />
+        {draft ? (
+          <Alert variant="info" className="mb-6">{listing.status === "EXPIRED" ? "Dein Inserat ist abgelaufen." : "Dein Inserat ist noch nicht online."} Fülle Schritt 2 „Adresse & Kontaktdaten“ aus und klicke auf „Inserat veröffentlichen“.</Alert>
+        ) : (
+          <Alert variant="info" className="mb-6">Dein Inserat ist online. Änderungen sind nach dem Speichern sofort sichtbar.</Alert>
+        )}
+        <ApartmentSteps step={step} listingId={listing.id} />
+        <section className="rounded-xl border border-border bg-surface p-5 sm:p-8">
+          <h2 className="mb-6 font-display text-2xl text-white">{APARTMENT_STEPS[step - 1]}</h2>
+          {step === 1 ? <ApartmentObjectStep key="s1" listing={listing} images={images} /> : <ApartmentContactStep key="s2" listing={listing} />}
+        </section>
       </div>
     );
   }

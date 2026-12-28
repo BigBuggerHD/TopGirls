@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requirePermission, requireUser } from "@/lib/auth/session";
-import { apartmentSchema, listingSchema, parseEuroToCents, zodErrors, type ActionState } from "@/lib/validation";
+import { apartmentContactSchema, apartmentObjectSchema, listingSchema, parseEuroToCents, zodErrors, type ActionState } from "@/lib/validation";
 import { checkContent } from "@/lib/content-filter";
 import { rateLimit } from "@/lib/rate-limit";
 import { isStaff } from "@/lib/rbac";
@@ -71,19 +71,58 @@ export type ApartmentState = (NonNullable<ActionState> & { id?: string }) | unde
 const invalid = (errors: Record<string, string[]>): ApartmentState => ({ ok: false, message: "Bitte prüfe deine Eingaben.", errors });
 
 /**
- * Apartment-Inserat anlegen oder ändern. Gibt bei Erfolg die ID zurück, damit der Browser danach die Bilder hochlädt.
- * Keine Prüfung durch das Team: Neue und abgelaufene Inserate gehen sofort (wieder) online, Laufzeit laut Einstellungen.
+ * Schritt 1 „Objekt“: Name, Einzel-Apartment/mehrere Zimmer, Vermietungsart, Ausstattung, Sonstiges.
+ * Neues Inserat: wird als Entwurf angelegt (online erst nach Schritt 2). Gibt die ID zurück, damit der Browser danach die Fotos hochlädt.
  */
-export async function saveApartmentAction(_: ActionState, fd: FormData): Promise<ApartmentState> {
+export async function saveApartmentObjectAction(_: ActionState, fd: FormData): Promise<ApartmentState> {
   const user = await requirePermission("marketplace.post");
   if (!user.emailVerifiedAt) return { ok: false, message: "Bitte bestätige zuerst deine E-Mail-Adresse." };
-  if (!rateLimit(`listing:${user.id}`, 40, 60 * 60_000).ok) return { ok: false, message: "Zu viele Änderungen in kurzer Zeit. Bitte versuche es später erneut." };
-  const parsed = apartmentSchema.safeParse(Object.fromEntries(fd));
+  if (!rateLimit(`listing:${user.id}`, 60, 60 * 60_000).ok) return { ok: false, message: "Zu viele Änderungen in kurzer Zeit. Bitte versuche es später erneut." };
+  const parsed = apartmentObjectSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return zodErrors(parsed.error);
   const d = parsed.data;
   const rentalTypes = pickKnown(RENTAL_TYPES, fd.getAll("rentalTypes").map(String));
   if (!rentalTypes.length) return invalid({ rentalTypes: ["Bitte wähle mindestens eine Vermietungsart."] });
   const features = pickKnown(ALL_FEATURES, fd.getAll("features").map(String));
+  // Kontaktdaten und Adressen gehören in Schritt 2, nicht in Name oder Freitext
+  const text = checkContent(`${d.title}\n${d.description}`);
+  if (text.flagged) return { ok: false, message: `Bitte entferne aus Name und „Sonstiges“: ${text.reasons.join(", ")}. Dafür gibt es Schritt 2 „Adresse & Kontaktdaten“.` };
+
+  const id = String(fd.get("id") ?? "");
+  const existing = id ? await db.marketplaceListing.findFirst({ where: { id, ownerId: user.id } }) : null;
+  if (id && (!existing || existing.status === "REMOVED")) return { ok: false, message: "Inserat nicht gefunden." };
+  const data = {
+    title: d.title, description: d.description, unitType: d.unitType, rentalTypes, features,
+    bedSize: d.bedSize ?? null, pets: d.pets ?? null, smoking: d.smoking ?? null,
+    priceCents: null, priceUnit: null, moderationNote: null, // Preise werden individuell vereinbart
+  };
+  let listingId: string;
+  if (existing) {
+    await db.marketplaceListing.update({ where: { id: existing.id }, data });
+    listingId = existing.id;
+  } else {
+    const cat = await db.marketplaceCategory.findFirst({ where: { slug: APARTMENT_CATEGORY_SLUG } });
+    if (!cat) return { ok: false, message: "Die Kategorie Apartmentvermietung ist nicht verfügbar." };
+    listingId = (await db.marketplaceListing.create({ data: { ...data, categoryId: cat.id, ownerId: user.id, city: "", status: "DRAFT" } })).id;
+  }
+  await audit(user.id, existing ? "listing.apartment.update" : "listing.apartment.create", { type: "MarketplaceListing", id: listingId });
+  revalidatePath("/dashboard/marktplatz", "layout");
+  return { ok: true, id: listingId, message: "Gespeichert." };
+}
+
+/**
+ * Schritt 2 „Adresse & Kontaktdaten“. Keine Prüfung durch das Team: Entwürfe und abgelaufene Inserate
+ * gehen hier sofort (wieder) online, Laufzeit laut Einstellungen; veröffentlichte bleiben online.
+ */
+export async function saveApartmentContactAction(_: ActionState, fd: FormData): Promise<ApartmentState> {
+  const user = await requirePermission("marketplace.post");
+  if (!user.emailVerifiedAt) return { ok: false, message: "Bitte bestätige zuerst deine E-Mail-Adresse." };
+  if (!rateLimit(`listing:${user.id}`, 60, 60 * 60_000).ok) return { ok: false, message: "Zu viele Änderungen in kurzer Zeit. Bitte versuche es später erneut." };
+  const existing = await db.marketplaceListing.findFirst({ where: { id: String(fd.get("id") ?? ""), ownerId: user.id, category: { slug: APARTMENT_CATEGORY_SLUG } } });
+  if (!existing || existing.status === "REMOVED") return { ok: false, message: "Inserat nicht gefunden." };
+  const parsed = apartmentContactSchema.safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return zodErrors(parsed.error);
+  const d = parsed.data;
 
   // Kontakt: Nummern prüfen, mindestens ein Weg muss funktionieren
   const phone = d.contactPhone ? normalizePhone(d.contactPhone) : null;
@@ -100,47 +139,25 @@ export async function saveApartmentAction(_: ActionState, fd: FormData): Promise
     return invalid({ contactPhone: ["Bitte gib mindestens einen Kontaktweg an (Telefon, WhatsApp, Telegram oder E-Mail)."] });
   }
 
-  // Kontaktdaten und Adressen gehören in die eigenen Felder, nicht in Name oder Freitext
-  const text = checkContent(`${d.title}\n${d.description}`);
-  if (text.flagged) return { ok: false, message: `Bitte entferne aus Name und „Sonstiges“: ${text.reasons.join(", ")}. Dafür gibt es eigene Felder.` };
-
-  const cat = await db.marketplaceCategory.findFirst({ where: { slug: APARTMENT_CATEGORY_SLUG } });
-  if (!cat) return { ok: false, message: "Die Kategorie Apartmentvermietung ist nicht verfügbar." };
-  const id = String(fd.get("id") ?? "");
-  const existing = id ? await db.marketplaceListing.findFirst({ where: { id, ownerId: user.id } }) : null;
-  if (id && (!existing || existing.status === "REMOVED")) return { ok: false, message: "Inserat nicht gefunden." };
-
   // Gibt es die Adresse? Nur prüfen, wenn sie neu ist oder geändert wurde.
-  const addressChanged = !existing || d.street !== existing.street || d.houseNumber !== existing.houseNumber || d.postalCode !== existing.postalCode || d.city !== existing.city;
+  const addressChanged = d.street !== existing.street || d.houseNumber !== existing.houseNumber || d.postalCode !== existing.postalCode || d.city !== existing.city;
   if (addressChanged) {
     const check = await checkAddress({ street: d.street, houseNumber: d.houseNumber, postalCode: d.postalCode, city: d.city });
     if (check.status === "not_found") return { ok: false, message: "Diese Adresse haben wir nicht gefunden. Bitte prüfe Straße, PLZ und Stadt.", errors: { [check.field]: [check.message] } };
   }
 
   const data = {
-    categoryId: cat.id, title: d.title, description: d.description, city: d.city,
-    objectType: d.objectType, unitType: d.unitType, rentalTypes, features,
-    bedSize: d.bedSize ?? null, floor: d.floor ?? null, pets: d.pets ?? null, smoking: d.smoking ?? null,
-    street: d.street, houseNumber: d.houseNumber, postalCode: d.postalCode, district: d.district, showAddress: d.showAddress === "on",
+    street: d.street, houseNumber: d.houseNumber, postalCode: d.postalCode, city: d.city, district: d.district, showAddress: d.showAddress === "on",
     contactPhone: phone, contactEmail: d.contactEmail ?? null,
     whatsappEnabled, whatsappPhone: waPhone && waPhone !== phone ? waPhone : null,
     telegramEnabled, telegramUsername: tgUser || null,
-    // Preise werden individuell vereinbart
-    priceCents: null, priceUnit: null, moderationNote: null,
   };
   const settings = await getSettings();
-  const goLive = { status: "PUBLISHED" as const, publishedAt: new Date(), expiresAt: new Date(Date.now() + settings.listingDurationDays * 86_400_000) };
-  let listingId: string;
-  if (existing) {
-    // Bereits online: Laufzeit bleibt; abgelaufen oder (früher) in Prüfung: geht sofort wieder online
-    await db.marketplaceListing.update({ where: { id: existing.id }, data: existing.status === "PUBLISHED" ? data : { ...data, ...goLive } });
-    listingId = existing.id;
-  } else {
-    listingId = (await db.marketplaceListing.create({ data: { ...data, ...goLive, ownerId: user.id } })).id;
-  }
-  await audit(user.id, existing ? "listing.apartment.update" : "listing.apartment.create", { type: "MarketplaceListing", id: listingId });
+  const goLive = existing.status === "PUBLISHED" ? {} : { status: "PUBLISHED" as const, publishedAt: new Date(), expiresAt: new Date(Date.now() + settings.listingDurationDays * 86_400_000) };
+  await db.marketplaceListing.update({ where: { id: existing.id }, data: { ...data, ...goLive } });
+  if (existing.status !== "PUBLISHED") await audit(user.id, "listing.apartment.publish", { type: "MarketplaceListing", id: existing.id });
   revalidatePath("/dashboard/marktplatz", "layout");
-  return { ok: true, id: listingId, message: "Gespeichert." };
+  return { ok: true, id: existing.id, message: existing.status === "PUBLISHED" ? "Gespeichert." : "Dein Inserat ist jetzt online." };
 }
 
 async function ownedListingImage(imageId: string) {

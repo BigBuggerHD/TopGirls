@@ -11,7 +11,7 @@ import { AdSlot } from "@/components/ads/ad-banner";
 import { MarketplaceTabs } from "@/components/marketplace/tabs";
 import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/media";
-import { APARTMENT_CATEGORY_SLUG, OBJECT_TYPES, RENTAL_TYPES, labelOf } from "@/lib/apartment";
+import { APARTMENT_CATEGORY_SLUG, RENTAL_TYPES, UNIT_TYPES, labelOf } from "@/lib/apartment";
 
 export const metadata = { title: "Marktplatz" };
 
@@ -63,7 +63,7 @@ export default async function MarketplacePage({ searchParams }: { searchParams: 
                 <img src={mediaUrl(l.images[0].thumbKey)!} alt="" className="aspect-[4/3] w-28 shrink-0 self-start rounded-lg object-cover sm:w-40" />
               ) : null}
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] uppercase tracking-wider text-gold">{l.category.name}{l.objectType ? ` · ${labelOf(OBJECT_TYPES, l.objectType)}` : ""}</p>
+                <p className="text-[11px] uppercase tracking-wider text-gold">{l.category.name}{l.unitType ? ` · ${labelOf(UNIT_TYPES, l.unitType)}` : ""}</p>
                 <p className="mt-2 font-display text-2xl text-white">{l.title}</p>
                 {l.category.slug === APARTMENT_CATEGORY_SLUG ? (
                   <p className="mt-2 text-sm text-muted">{l.rentalTypes.map((r) => labelOf(RENTAL_TYPES, r)).join(" · ")}</p>

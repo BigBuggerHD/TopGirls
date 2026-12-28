@@ -8,7 +8,7 @@ import { mediaUrl } from "@/lib/media";
 import { formatPhone } from "@/lib/phone";
 import { telegramLink, whatsappLink, WHATSAPP_GREETING_LISTING } from "@/lib/messenger";
 import {
-  APARTMENT_CATEGORY_SLUG, BED_SIZES, FEATURE_GROUPS, FLOORS, OBJECT_TYPES, PETS, RENTAL_TYPES, SMOKING, UNIT_TYPES, labelOf,
+  APARTMENT_CATEGORY_SLUG, BED_SIZES, FEATURE_GROUPS, PETS, RENTAL_TYPES, SMOKING, UNIT_TYPES, labelOf,
 } from "@/lib/apartment";
 import { ReportDialog } from "@/components/report/report-dialog";
 import { Gallery } from "@/components/profiles/gallery";
@@ -71,10 +71,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
     ? `${l.street} ${l.houseNumber ?? ""}, ${l.postalCode ?? ""} ${l.city}${l.district ? ` (${l.district})` : ""}`
     : [l.district, [l.postalCode, l.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const facts = [
-    ["Objektart", labelOf(OBJECT_TYPES, l.objectType)],
     ["Größe", labelOf(UNIT_TYPES, l.unitType)],
     ["Bettgröße", labelOf(BED_SIZES, l.bedSize)],
-    ["Etage", labelOf(FLOORS, l.floor)],
     ["Haustiere", labelOf(PETS, l.pets)],
     ["Rauchen", labelOf(SMOKING, l.smoking)],
   ].filter((f): f is [string, string] => !!f[1]);
@@ -84,11 +82,14 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   return (
     <div className="max-w-5xl">
       {saved}
+      {own && l.status !== "PUBLISHED" && l.status !== "REMOVED" ? (
+        <Alert variant="info" className="mb-6">Dieses Inserat ist noch nicht online. <Link href={`/dashboard/marktplatz/${l.id}/bearbeiten?schritt=2`} className="text-gold underline">Adresse & Kontaktdaten ausfüllen und veröffentlichen</Link></Alert>
+      ) : null}
       <Link href={`/dashboard/marktplatz?kategorie=${l.category.slug}`} className="text-xs text-subtle hover:text-gold">← {l.category.name}</Link>
       <div className="mt-3 grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Gallery name={l.title} images={images} aspect="aspect-[4/3]" />
         <div>
-          {l.objectType ? <p className="text-[11px] uppercase tracking-wider text-gold">{labelOf(OBJECT_TYPES, l.objectType)}</p> : null}
+          {l.unitType ? <p className="text-[11px] uppercase tracking-wider text-gold">{labelOf(UNIT_TYPES, l.unitType)}</p> : null}
           <h1 className="mt-1 font-display text-4xl text-white">{l.title}</h1>
           {address ? <p className="mt-3 flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0 text-gold" /> {address}</p> : null}
           <div className="mt-5 flex flex-wrap gap-2">

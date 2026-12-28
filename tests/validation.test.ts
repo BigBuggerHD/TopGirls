@@ -1,4 +1,4 @@
-import { apartmentSchema } from "@/lib/validation";
+import { apartmentContactSchema, apartmentObjectSchema } from "@/lib/validation";
 import { ALL_FEATURES, RENTAL_TYPES, pickKnown } from "@/lib/apartment";
 import { describe, expect, it } from "vitest";
 import { ageFromBirthDate, parseEuroToCents, passwordSchema, registerSchema, reportSchema } from "@/lib/validation";
@@ -65,21 +65,24 @@ describe("Bildausschnitt", async () => {
 });
 
 describe("Apartmentvermietung", () => {
-  const base = { objectType: "laufhaus", title: "Laufhaus Test", unitType: "mehrere", street: "Invalidenstraße", houseNumber: "50", postalCode: "10115", city: "Berlin" };
-  it("akzeptiert gültige Angaben, Sonstiges optional", () => {
-    const r = apartmentSchema.safeParse(base);
+  const obj = { title: "Laufhaus Test", unitType: "mehrere" };
+  const adr = { street: "Invalidenstraße", houseNumber: "50", postalCode: "10115", city: "Berlin" };
+  it("Schritt 1: gültig, Sonstiges optional", () => {
+    const r = apartmentObjectSchema.safeParse(obj);
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.description).toBe("");
   });
-  it("lehnt unbekannte Objektart und fehlende Adresse ab", () => {
-    const r = apartmentSchema.safeParse({ ...base, objectType: "hotel", houseNumber: "", postalCode: "123" });
-    expect(r.success).toBe(false);
-    if (!r.success) expect(Object.keys(r.error.flatten().fieldErrors).sort()).toEqual(["houseNumber", "objectType", "postalCode"]);
+  it("Schritt 1: Sonstiges höchstens 1000 Zeichen, Auswahlfelder nur bekannte Werte", () => {
+    expect(apartmentObjectSchema.safeParse({ ...obj, unitType: "hotel" }).success).toBe(false);
+    expect(apartmentObjectSchema.safeParse({ ...obj, description: "x".repeat(1001) }).success).toBe(false);
+    expect(apartmentObjectSchema.safeParse({ ...obj, bedSize: "riesig" }).success).toBe(false);
+    expect(apartmentObjectSchema.safeParse({ ...obj, bedSize: "", pets: "absprache", smoking: "nein" }).success).toBe(true);
   });
-  it("Sonstiges höchstens 1000 Zeichen, Auswahlfelder nur bekannte Werte", () => {
-    expect(apartmentSchema.safeParse({ ...base, description: "x".repeat(1001) }).success).toBe(false);
-    expect(apartmentSchema.safeParse({ ...base, bedSize: "riesig" }).success).toBe(false);
-    expect(apartmentSchema.safeParse({ ...base, bedSize: "", floor: "eg", pets: "absprache", smoking: "nein" }).success).toBe(true);
+  it("Schritt 2: vollständige Adresse nötig", () => {
+    expect(apartmentContactSchema.safeParse(adr).success).toBe(true);
+    const r = apartmentContactSchema.safeParse({ ...adr, houseNumber: "", postalCode: "123" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(Object.keys(r.error.flatten().fieldErrors).sort()).toEqual(["houseNumber", "postalCode"]);
   });
   it("Mehrfachauswahl: nur bekannte Werte, feste Reihenfolge, ohne Duplikate", () => {
     expect(pickKnown(RENTAL_TYPES, ["monat", "x", "tag", "tag"])).toEqual(["tag", "monat"]);

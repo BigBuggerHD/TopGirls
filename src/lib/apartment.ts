@@ -5,16 +5,10 @@
 
 export const APARTMENT_CATEGORY_SLUG = "apartmentvermietung";
 
-type Opt = { value: string; label: string };
+/** Schritte des Apartment-Formulars (wie bei der Sedcard). */
+export const APARTMENT_STEPS = ["Objekt", "Adresse & Kontaktdaten"] as const;
 
-export const OBJECT_TYPES: Opt[] = [
-  { value: "massage", label: "Massage" },
-  { value: "erotik_massage", label: "Erotik-Massage" },
-  { value: "bordell", label: "Bordell" },
-  { value: "laufhaus", label: "Laufhaus" },
-  { value: "club", label: "Club" },
-  { value: "apartments", label: "Apartments" },
-];
+type Opt = { value: string; label: string };
 
 export const UNIT_TYPES: Opt[] = [
   { value: "einzel", label: "Einzel-Apartment" },
@@ -80,17 +74,6 @@ export const BED_SIZES: Opt[] = [
   { value: "queen", label: "Queensize (160 cm)" },
   { value: "king", label: "Kingsize (180 cm)" },
   { value: "king_xl", label: "Kingsize XL (200 cm)" },
-];
-
-export const FLOORS: Opt[] = [
-  { value: "souterrain", label: "Souterrain" },
-  { value: "eg", label: "Erdgeschoss" },
-  { value: "1", label: "1. Etage" },
-  { value: "2", label: "2. Etage" },
-  { value: "3", label: "3. Etage" },
-  { value: "4", label: "4. Etage" },
-  { value: "5plus", label: "5. Etage oder höher" },
-  { value: "dg", label: "Dachgeschoss" },
 ];
 
 export const PETS: Opt[] = [

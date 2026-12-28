@@ -1,11 +1,13 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircleAlert, Crop, Star, Trash2 } from "lucide-react";
 import type { Area } from "react-easy-crop";
 import {
-  coverListingImageAction, deleteListingImageAction, recropListingImageAction, saveApartmentAction, uploadListingImageAction, type ApartmentState,
+  coverListingImageAction, deleteListingImageAction, recropListingImageAction, saveApartmentContactAction, saveApartmentObjectAction,
+  uploadListingImageAction, type ApartmentState,
 } from "@/actions/marketplace";
 import { Field, FormMessage } from "@/components/ui/form";
 import { Checkbox, Input, Textarea } from "@/components/ui/input";
@@ -19,33 +21,60 @@ import { ImageCropDialog, croppedPreview, type CropResult } from "@/components/u
 import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { districtsForCity } from "@/lib/districts";
 import { formatPhone } from "@/lib/phone";
-import {
-  APARTMENT_NOTES_MAX, BED_SIZES, FEATURE_GROUPS, FLOORS, MAX_LISTING_IMAGES, OBJECT_TYPES, PETS, RENTAL_TYPES, SMOKING, UNIT_TYPES,
-} from "@/lib/apartment";
+import { APARTMENT_NOTES_MAX, APARTMENT_STEPS, BED_SIZES, FEATURE_GROUPS, MAX_LISTING_IMAGES, PETS, RENTAL_TYPES, SMOKING, UNIT_TYPES } from "@/lib/apartment";
 import { cn } from "@/lib/utils";
 
 /** Fotos im Querformat 4:3 (Räume). */
 const ASPECT = 4 / 3;
 
-export type ApartmentListing = {
-  id: string; title: string; description: string; city: string; status: string;
-  objectType: string | null; unitType: string | null; rentalTypes: string[]; features: string[];
-  bedSize: string | null; floor: string | null; pets: string | null; smoking: string | null;
-  street: string | null; houseNumber: string | null; postalCode: string | null; district: string | null; showAddress: boolean;
+export type ApartmentObject = {
+  id: string; title: string; description: string; unitType: string | null; rentalTypes: string[]; features: string[];
+  bedSize: string | null; pets: string | null; smoking: string | null;
+};
+export type ApartmentContact = {
+  id: string; status: string; city: string; street: string | null; houseNumber: string | null; postalCode: string | null; district: string | null; showAddress: boolean;
   contactPhone: string | null; contactEmail: string | null; whatsappEnabled: boolean; whatsappPhone: string | null; telegramEnabled: boolean; telegramUsername: string | null;
 };
 export type ListingImage = { id: string; thumb: string; original: string; crop: Area | null };
 
-/** Abschnitt als Karte mit Überschrift. */
-function Section({ title, hint, children, className }: { title: string; hint?: string; children: React.ReactNode; className?: string }) {
+/** Schritt-Leiste wie bei der Sedcard. Ohne gespeichertes Inserat ist Schritt 2 noch nicht erreichbar. */
+export function ApartmentSteps({ step, listingId }: { step: 1 | 2; listingId?: string }) {
   return (
-    <section className={cn("space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-6", className)}>
+    <ol className="mb-8 flex gap-1 overflow-x-auto pb-2" aria-label="Schritte">
+      {APARTMENT_STEPS.map((s, i) => {
+        const n = i + 1;
+        const on = step === n;
+        const cls = cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors", on ? "border-gold bg-gold/10 text-gold" : "border-border text-muted hover:text-foreground");
+        const inner = (
+          <>
+            <span className={cn("flex size-5 items-center justify-center rounded-full text-[10px]", on ? "bg-gold text-background" : "bg-surface-3")}>{n}</span>
+            {s}
+          </>
+        );
+        return (
+          <li key={s} className="shrink-0">
+            {listingId ? (
+              <Link href={`/dashboard/marktplatz/${listingId}/bearbeiten?schritt=${n}`} aria-current={on ? "step" : undefined} className={cls}>{inner}</Link>
+            ) : (
+              <span aria-current={on ? "step" : undefined} aria-disabled={!on} className={cn(cls, !on && "cursor-not-allowed opacity-50 hover:text-muted")} title={on ? undefined : "Erst Schritt 1 speichern"}>{inner}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Unterabschnitt innerhalb eines Schritts (wie bei der Sedcard). */
+function Part({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-4 border-t border-border pt-6 first:border-0 first:pt-0">
       <div>
-        <h2 className="font-display text-2xl text-white">{title}</h2>
+        <h3 className="font-display text-xl text-white">{title}</h3>
         {hint ? <p className="mt-1 text-xs text-subtle">{hint}</p> : null}
       </div>
       {children}
-    </section>
+    </div>
   );
 }
 
@@ -57,7 +86,7 @@ function FeatureGroup({ label, options, selected, onToggle, onAll }: {
   return (
     <section className="rounded-xl border border-border bg-surface-2 p-3 sm:p-5" aria-label={label}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="font-display text-lg text-white">{label}</h3>
+        <h4 className="font-display text-lg text-white">{label}</h4>
         <button type="button" onClick={() => onAll(!all)}
           className="shrink-0 rounded-full border border-border px-3 py-1 text-xs text-muted transition-colors hover:border-gold/60 hover:text-gold">
           {all ? "Alle abwählen" : "Alle auswählen"}
@@ -79,11 +108,23 @@ function FeatureGroup({ label, options, selected, onToggle, onAll }: {
   );
 }
 
+function SaveBar({ busy, state, children }: { busy: string | null; state: ApartmentState; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
+      {children}
+      {busy ? <span role="status" className="text-sm text-muted">{busy}</span> : null}
+      {!busy && state && !state.ok ? <span className="flex items-center gap-1.5 text-sm text-danger"><CircleAlert className="size-4" /> {state.message ?? "Bitte prüfe deine Eingaben."}</span> : null}
+    </div>
+  );
+}
+
+const sameStepLink = (url: URL) => url.pathname === window.location.pathname;
+
 /**
- * Marktplatz – Apartmentvermietung: Objekt, Vermietungsart, Ausstattung, Fotos, Sonstiges, Adresse, Kontakt.
- * Speichern legt das Inserat an bzw. ändert es; danach werden neue Fotos einzeln hochgeladen. Ohne Prüfung sofort online.
+ * Schritt 1 „Objekt“: Name, Einzel-Apartment/mehrere Zimmer, Vermietungsart, Ausstattung, Fotos, Sonstiges.
+ * Speichern legt das Inserat (als Entwurf) an bzw. ändert es; danach werden neue Fotos einzeln hochgeladen.
  */
-export function ApartmentForm({ listing, images }: { listing?: ApartmentListing; images: ListingImage[] }) {
+export function ApartmentObjectStep({ listing, images }: { listing?: ApartmentObject; images: ListingImage[] }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [listingId, setListingId] = useState(listing?.id ?? "");
@@ -91,15 +132,8 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const e = state?.errors ?? {};
-
   const [features, setFeatures] = useState(() => new Set(listing?.features ?? []));
   const [notes, setNotes] = useState(listing?.description ?? "");
-  const [city, setCity] = useState(listing?.city ?? "");
-  const [district, setDistrict] = useState(listing?.district ?? "");
-  const [showAddress, setShowAddress] = useState(listing?.showAddress ?? false);
-  const [whatsapp, setWhatsapp] = useState(listing?.whatsappEnabled ?? false);
-  const [telegram, setTelegram] = useState(listing?.telegramEnabled ?? false);
-  const districts = districtsForCity(city);
 
   // Fotos: neu gewählte Dateien (mit Ausschnitt), Warteschlange zum Zuschneiden, Bearbeitung vorhandener Fotos
   const [files, setFiles] = useState<File[]>([]);
@@ -118,7 +152,8 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
     return () => URL.revokeObjectURL(url);
   }, [current]);
 
-  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit() });
+  // Wechsel zu Schritt 2: automatisch speichern; Formular verlassen: Warnung bei nicht gespeicherten Änderungen
+  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit(), autoSave: sameStepLink });
   const free = MAX_LISTING_IMAGES - images.length;
 
   const pick = (next: File[]) => {
@@ -160,21 +195,21 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
   async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     if (busy) return;
+    const goNext = (ev.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "next";
     setPhotoMsg(null);
     if (files.length && !consent) { setState({ ok: false, message: "Bitte bestätige die Rechte an den Fotos." }); return; }
-    const fd = new FormData(ev.currentTarget);
     setBusy("Wird gespeichert …");
-    const r = await saveApartmentAction(undefined, fd);
-    setState(r);
-    if (!r?.ok || !r.id) { setBusy(null); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    setListingId(r.id);
-    // Neue Fotos nacheinander hochladen
+    const r = await saveApartmentObjectAction(undefined, new FormData(ev.currentTarget));
+    if (!r?.ok || !r.id) { setBusy(null); setState(r); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const id = r.id;
+    setListingId(id);
+    // Neue Fotos nacheinander hochladen (das Ergebnis wird erst danach gemeldet, damit nichts mitten im Hochladen wegnavigiert)
     const errors: string[] = [];
     const failed: File[] = [];
     for (const [i, f] of files.entries()) {
       setBusy(`Lade Foto ${i + 1} von ${files.length} hoch …`);
       const pfd = new FormData();
-      pfd.set("listingId", r.id);
+      pfd.set("listingId", id);
       pfd.set("imageConsent", "on");
       pfd.set("image", f);
       const c = crops.get(f);
@@ -190,12 +225,15 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
     setFiles(failed);
     setBusy(null);
     if (errors.length) {
-      // Inserat ist gespeichert; ein erneutes Speichern ändert dasselbe Inserat (versteckte ID) und lädt die übrigen Fotos hoch
-      setPhotoMsg({ ok: false, message: `Inserat gespeichert, aber ${errors.length} Foto(s) nicht hochgeladen: ${errors.join(" ")}` });
+      // Inserat ist gespeichert; erneutes Speichern ändert dasselbe Inserat (versteckte ID) und lädt die übrigen Fotos hoch
+      setState({ ok: true, id });
+      setPhotoMsg({ ok: false, message: `Gespeichert, aber ${errors.length} Foto(s) nicht hochgeladen: ${errors.join(" ")}` });
       router.refresh();
       return;
     }
-    router.push(`/dashboard/marktplatz/${r.id}?gespeichert=1`);
+    setState({ ok: true, id, message: "Gespeichert." });
+    if (goNext || !listing) router.push(`/dashboard/marktplatz/${id}/bearbeiten?schritt=${goNext ? 2 : 1}`);
+    else router.refresh();
   }
 
   const tile = (img: ListingImage, i: number) => (
@@ -229,21 +267,18 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
       <FormMessage state={state} />
       {listingId ? <input type="hidden" name="id" value={listingId} /> : null}
 
-      <Section title="Objekt">
+      <Part title="Name & Größe">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Objektart" name="objectType" errors={e.objectType} required>
-            <FancySelect name="objectType" ariaLabel="Objektart" placeholder="Bitte wählen" allowEmpty={false} defaultValue={listing?.objectType ?? ""} options={OBJECT_TYPES} />
+          <Field label="Name" name="title" errors={e.title} required hint="So erscheint dein Inserat im Marktplatz, z. B. „Apartment Rosa“ oder „Laufhaus Mitte“.">
+            <Input id="title" name="title" defaultValue={listing?.title ?? ""} maxLength={100} />
           </Field>
           <Field label="Einzel-Apartment oder mehrere Zimmer" name="unitType" errors={e.unitType} required>
             <FancySelect name="unitType" ariaLabel="Einzel-Apartment oder mehrere Zimmer" placeholder="Bitte wählen" allowEmpty={false} defaultValue={listing?.unitType ?? ""} options={UNIT_TYPES} />
           </Field>
         </div>
-        <Field label="Name" name="title" errors={e.title} required hint="So erscheint dein Inserat im Marktplatz, z. B. „Apartment Rosa“ oder „Laufhaus Mitte“.">
-          <Input id="title" name="title" defaultValue={listing?.title ?? ""} maxLength={100} />
-        </Field>
-      </Section>
+      </Part>
 
-      <Section title="Vermietungsart" hint="Mehrfachauswahl möglich. Preise werden individuell vereinbart.">
+      <Part title="Vermietungsart" hint="Mehrfachauswahl möglich. Preise werden individuell vereinbart.">
         <div className="flex flex-wrap gap-2">
           {RENTAL_TYPES.map((o) => (
             <label key={o.value} className="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3.5 py-2 text-sm text-muted transition-colors hover:border-border-strong has-[:checked]:border-gold/70 has-[:checked]:bg-gold/10 has-[:checked]:text-foreground">
@@ -252,9 +287,9 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
           ))}
         </div>
         {e.rentalTypes?.length ? <p className="text-sm text-danger">{e.rentalTypes[0]}</p> : null}
-      </Section>
+      </Part>
 
-      <Section title="Ausstattung">
+      <Part title="Ausstattung">
         <div className="space-y-4">
           {FEATURE_GROUPS.map((g) => (
             <FeatureGroup key={g.key} label={g.label} options={g.options} selected={features}
@@ -262,15 +297,14 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
               onAll={(on) => setFeatures((s) => { const n = new Set(s); for (const o of g.options) if (on) n.add(o.value); else n.delete(o.value); return n; })} />
           ))}
         </div>
-        <div className="grid gap-5 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 pt-2 sm:grid-cols-3">
           <Field label="Bettgröße" name="bedSize" errors={e.bedSize}><FancySelect name="bedSize" ariaLabel="Bettgröße" defaultValue={listing?.bedSize ?? ""} options={BED_SIZES} /></Field>
-          <Field label="Etage" name="floor" errors={e.floor}><FancySelect name="floor" ariaLabel="Etage" defaultValue={listing?.floor ?? ""} options={FLOORS} /></Field>
           <Field label="Haustiere erlaubt" name="pets" errors={e.pets}><FancySelect name="pets" ariaLabel="Haustiere erlaubt" defaultValue={listing?.pets ?? ""} options={PETS} /></Field>
           <Field label="Rauchen erlaubt" name="smoking" errors={e.smoking}><FancySelect name="smoking" ariaLabel="Rauchen erlaubt" defaultValue={listing?.smoking ?? ""} options={SMOKING} /></Field>
         </div>
-      </Section>
+      </Part>
 
-      <Section title="Fotos" hint={`Bis zu ${MAX_LISTING_IMAGES} Fotos im Querformat. Das erste Foto ist das Titelbild im Marktplatz.`}>
+      <Part title="Fotos" hint={`Bis zu ${MAX_LISTING_IMAGES} Fotos im Querformat. Das erste Foto ist das Titelbild im Marktplatz.`}>
         {photoMsg ? <Alert variant={photoMsg.ok ? "success" : "error"}>{photoMsg.message}</Alert> : null}
         <div className="flex justify-end text-xs text-subtle">{images.length + files.length} von {MAX_LISTING_IMAGES} Fotos</div>
         {images.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{images.map(tile)}</div> : null}
@@ -286,28 +320,72 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
           </label>
         ) : null}
         <p className="text-xs text-subtle">Metadaten (z. B. GPS-Standort) werden automatisch entfernt. Neue Fotos werden beim Speichern hochgeladen.</p>
-      </Section>
+      </Part>
 
-      <Section title="Sonstiges">
+      <Part title="Sonstiges">
         <Field label="Weitere Informationen (optional)" name="description" errors={e.description}
-          hint="Keine Telefonnummern, E-Mail-Adressen oder Adressen – dafür gibt es eigene Felder.">
+          hint="Keine Telefonnummern, E-Mail-Adressen oder Adressen – dafür gibt es Schritt 2.">
           <Textarea id="description" name="description" rows={6} maxLength={APARTMENT_NOTES_MAX} value={notes} onChange={(ev) => setNotes(ev.target.value)} />
         </Field>
         <p className={cn("text-right text-xs", notes.length >= APARTMENT_NOTES_MAX ? "text-warning" : "text-subtle")}>{notes.length} / {APARTMENT_NOTES_MAX} Zeichen</p>
-      </Section>
+      </Part>
 
-      <Section title="Adresse">
+      <SaveBar busy={busy} state={state}>
+        <Button type="submit" variant="outline" value="save" disabled={!!busy}>Speichern</Button>
+        <Button type="submit" value="next" disabled={!!busy}>Speichern & weiter</Button>
+      </SaveBar>
+    </form>
+  );
+}
+
+/**
+ * Schritt 2 „Adresse & Kontaktdaten“. Entwurf oder abgelaufen: „Inserat veröffentlichen“ (ohne Prüfung sofort online).
+ */
+export function ApartmentContactStep({ listing }: { listing: ApartmentContact }) {
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const [state, setState] = useState<ApartmentState>(undefined);
+  const [busy, setBusy] = useState<string | null>(null);
+  const e = state?.errors ?? {};
+  const [city, setCity] = useState(listing.city);
+  const [district, setDistrict] = useState(listing.district ?? "");
+  const [showAddress, setShowAddress] = useState(listing.showAddress);
+  const [whatsapp, setWhatsapp] = useState(listing.whatsappEnabled);
+  const [telegram, setTelegram] = useState(listing.telegramEnabled);
+  const districts = districtsForCity(city);
+  const online = listing.status === "PUBLISHED";
+  const guard = useUnsavedGuard(form, { result: state, save: () => form.current?.requestSubmit(), autoSave: sameStepLink });
+
+  async function onSubmit(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (busy) return;
+    setBusy(online ? "Wird gespeichert …" : "Wird veröffentlicht …");
+    const r = await saveApartmentContactAction(undefined, new FormData(ev.currentTarget));
+    setBusy(null);
+    setState(r);
+    if (!r?.ok) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (!online) router.push(`/dashboard/marktplatz/${listing.id}?gespeichert=1`);
+    else router.refresh();
+  }
+
+  return (
+    <form ref={form} onSubmit={onSubmit} className="space-y-6" noValidate>
+      {guard.dialog}
+      <FormMessage state={state} />
+      <input type="hidden" name="id" value={listing.id} />
+
+      <Part title="Adresse">
         <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-4 sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-5">
           <Field label="Straße" name="street" errors={e.street} required>
-            <Input id="street" name="street" autoComplete="address-line1" defaultValue={listing?.street ?? ""} maxLength={80} />
+            <Input id="street" name="street" autoComplete="address-line1" defaultValue={listing.street ?? ""} maxLength={80} />
           </Field>
           <Field label="Hausnr." name="houseNumber" errors={e.houseNumber} required>
-            <Input id="houseNumber" name="houseNumber" defaultValue={listing?.houseNumber ?? ""} maxLength={10} />
+            <Input id="houseNumber" name="houseNumber" defaultValue={listing.houseNumber ?? ""} maxLength={10} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5">
           <Field label="PLZ" name="postalCode" errors={e.postalCode} required>
-            <Input id="postalCode" name="postalCode" autoComplete="postal-code" defaultValue={listing?.postalCode ?? ""} inputMode="numeric" maxLength={5} />
+            <Input id="postalCode" name="postalCode" autoComplete="postal-code" defaultValue={listing.postalCode ?? ""} inputMode="numeric" maxLength={5} />
           </Field>
           <Field label="Stadt" name="city" errors={e.city} required>
             <Input id="city" name="city" autoComplete="address-level2" value={city} onChange={(ev) => setCity(ev.target.value)} maxLength={80} />
@@ -330,16 +408,16 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
         <p className="text-xs text-subtle">
           {showAddress ? "Straße, Hausnummer, PLZ, Stadt und Bezirk sind im Inserat sichtbar." : "Im Inserat sind nur Bezirk, PLZ und Stadt sichtbar – Straße und Hausnummer bleiben verborgen."}
         </p>
-      </Section>
+      </Part>
 
-      <Section title="Kontakt" hint="Mindestens ein Kontaktweg ist nötig.">
+      <Part title="Kontaktdaten" hint="Mindestens ein Kontaktweg ist nötig.">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="min-w-0 space-y-4">
             <Field label="Telefonnummer" name="contactPhone" errors={e.contactPhone}>
-              <Input id="contactPhone" name="contactPhone" type="tel" autoComplete="tel" placeholder="z. B. 0151 1234567" defaultValue={listing?.contactPhone ? formatPhone(listing.contactPhone) : ""} maxLength={30} />
+              <Input id="contactPhone" name="contactPhone" type="tel" autoComplete="tel" placeholder="z. B. 0151 1234567" defaultValue={listing.contactPhone ? formatPhone(listing.contactPhone) : ""} maxLength={30} />
             </Field>
             <Field label="E-Mail (optional)" name="contactEmail" errors={e.contactEmail}>
-              <Input id="contactEmail" name="contactEmail" type="email" autoComplete="email" defaultValue={listing?.contactEmail ?? ""} maxLength={200} />
+              <Input id="contactEmail" name="contactEmail" type="email" autoComplete="email" defaultValue={listing.contactEmail ?? ""} maxLength={200} />
             </Field>
           </div>
           <div className="min-w-0 space-y-3">
@@ -352,24 +430,22 @@ export function ApartmentForm({ listing, images }: { listing?: ApartmentListing;
             </div>
             {whatsapp ? (
               <Field label="Eigene WhatsApp-Nummer (optional)" name="whatsappPhone" errors={e.whatsappPhone} hint="Leer = WhatsApp über die Telefonnummer.">
-                <Input id="whatsappPhone" name="whatsappPhone" type="tel" placeholder="z. B. 0160 1234567" defaultValue={listing?.whatsappPhone ? formatPhone(listing.whatsappPhone) : ""} maxLength={30} autoComplete="off" />
+                <Input id="whatsappPhone" name="whatsappPhone" type="tel" placeholder="z. B. 0160 1234567" defaultValue={listing.whatsappPhone ? formatPhone(listing.whatsappPhone) : ""} maxLength={30} autoComplete="off" />
               </Field>
             ) : null}
             {telegram ? (
               <Field label="Telegram-Benutzername (empfohlen)" name="telegramUsername" errors={e.telegramUsername} hint="Mit Benutzername öffnet der Telegram-Button immer deinen Chat.">
-                <Input id="telegramUsername" name="telegramUsername" placeholder="@benutzername" defaultValue={listing?.telegramUsername ? `@${listing.telegramUsername}` : ""} maxLength={60} autoComplete="off" />
+                <Input id="telegramUsername" name="telegramUsername" placeholder="@benutzername" defaultValue={listing.telegramUsername ? `@${listing.telegramUsername}` : ""} maxLength={60} autoComplete="off" />
               </Field>
             ) : null}
           </div>
         </div>
-      </Section>
+      </Part>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={!!busy}>{listing?.id ? "Änderungen speichern" : "Inserat veröffentlichen"}</Button>
-        {busy ? <span role="status" className="text-sm text-muted">{busy}</span> : null}
-        {!busy && state && !state.ok ? <span className="flex items-center gap-1.5 text-sm text-danger"><CircleAlert className="size-4" /> {state.message ?? "Bitte prüfe deine Eingaben."}</span> : null}
-      </div>
-      <p className="text-xs text-subtle">Dein Inserat ist sofort online und für angemeldete Mitglieder im Marktplatz sichtbar.</p>
+      <SaveBar busy={busy} state={state}>
+        <Button type="submit" disabled={!!busy}>{online ? "Speichern" : "Inserat veröffentlichen"}</Button>
+      </SaveBar>
+      {!online ? <p className="text-xs text-subtle">Dein Inserat ist danach sofort online und für angemeldete Mitglieder im Marktplatz sichtbar.</p> : null}
     </form>
   );
 }
