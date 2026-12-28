@@ -736,6 +736,8 @@ model ForumCategory {
   description String?
   sortOrder   Int     @default(0)
   active      Boolean @default(true)
+  /// Bereich „Warnungen“: nur für Konten mit veröffentlichter Sedcard, sofort sichtbar, Löschung nach 12 Monaten
+  warnings    Boolean @default(false)
 
   threads ForumThread[]
 }

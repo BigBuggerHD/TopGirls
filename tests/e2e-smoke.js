@@ -117,11 +117,16 @@ require("node:fs").mkdirSync(out, { recursive: true });
   });
   await step("Forum als Anbieterin", async () => {
     await login("anbieterin@topgirls.local");
+    await page.goto(BASE + "/forum");
+    const accept = page.getByRole("button", { name: "Regeln akzeptieren" });
+    if (await accept.count()) { await accept.click(); await page.waitForTimeout(800); }
     await page.goto(BASE + "/forum/sicherheit");
     await page.fill("#title", "Testthema Sicherheit");
     await page.fill("#body", "Ruft mich an unter 0171 1234567, hier wohnt sie in der Hauptstraße 5.");
     await page.getByRole("button", { name: "Thema erstellen" }).click();
-    await page.getByText(/zur Prüfung zurückgehalten/).waitFor();
+    // Datenschutz: Nummer und Hausnummer werden vor dem Speichern verdeckt
+    await page.getByText("Ruft mich an unter xxx xxxx 4567, hier wohnt sie in der Hauptstraße x.").waitFor();
+    await page.goto(BASE + "/forum/warnungen?nummer=4567");
   });
   await step("Mobile Startseite", async () => {
     const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });

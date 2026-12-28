@@ -23,7 +23,7 @@ Altersabfrage (serverseitig) · Verbot pornografischer Inhalte · Echtheitsprüf
 | Keine Ausweis-/Altersprüfung der Inserenten (Entscheidung des Betreibers) | Volljährigkeit der dargestellten Personen wird nur durch Sichtung/Echtheits-Video plausibilisiert, nicht nachgewiesen | Rechtlich prüfen lassen (JuSchG, ProstSchG); bei Bedarf zertifizierten Ident-Dienst (eID/VideoIdent) anbinden |
 | Agenturen verwalten fremde Profile | Risiko von Fremdsteuerung/Zwang | Einwilligungsnachweis je Profil (umgesetzt); zusätzlich direkte Bestätigung durch die dargestellte Person (eigener Login/Video-Check) empfohlen |
 | Art.-9-Daten in Sedcards | Hohe Schutzbedürftigkeit | DSFA durchführen, ausdrückliche Einwilligung dokumentieren |
-| Forum-Warnungen vor Kunden | Persönlichkeitsrechtsverletzungen | Filter + Moderation (umgesetzt); Warnungen nur anonymisiert, konkrete Fälle an Polizei |
+| Forum-Warnungen vor Kunden | Persönlichkeitsrechtsverletzungen, üble Nachrede, DSGVO | Eigener Bereich „Warnungen“ nur für Konten mit veröffentlichter Sedcard; Telefonnummern vor dem Speichern bis auf die letzten 4 Ziffern verdeckt (volle Nummer nie gespeichert), E-Mail/IBAN entfernt, Kennzeichen/Hausnummern verdeckt; Löschung nach 12 Monaten; Melden + Entfernen durch Moderation. **Vor Go-live anwaltlich prüfen lassen.** |
 | Zahlungsanbieter | AUP-Beschränkungen für Erwachsenenbranche | Zulässigkeit vorab vertraglich klären |
 | Stellenanzeigen im Marktplatz | Gefahr verdeckter Anwerbung | Moderation (umgesetzt); klare Richtlinien, nur legale, regulär vergütete Tätigkeiten |
 

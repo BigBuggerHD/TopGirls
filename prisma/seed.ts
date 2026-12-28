@@ -433,7 +433,8 @@ const CITIES = [["Berlin", "10115", "Berlin"], ["Hamburg", "20095", "Hamburg"], 
     [
       { slug: "allgemein", name: "Allgemeines", description: "Austausch unter Inserentinnen und Unternehmen." },
       { slug: "recht-steuern", name: "Recht & Steuern", description: "Fragen zu ProstSchG, Anmeldung, Steuern – keine Rechtsberatung." },
-      { slug: "sicherheit", name: "Sicherheit", description: "Tipps zur eigenen Sicherheit. Keine Namen, keine Anschuldigungen gegen Einzelpersonen." },
+      { slug: "sicherheit", name: "Sicherheit", description: "Tipps zur eigenen Sicherheit. Warnungen vor bestimmten Kunden bitte im Bereich „Warnungen“." },
+      { slug: "warnungen", name: "Warnungen", warnings: true, description: "Erfahrungen mit Kunden, z. B. unangenehmes Verhalten oder nicht gezahlt. Nur für Inserentinnen mit veröffentlichter Sedcard. Telefonnummern werden automatisch verdeckt; Beiträge werden nach 12 Monaten gelöscht." },
       { slug: "marketing", name: "Marketing & Fotos", description: "Profiltexte, Fotos und Werbung." },
     ].map((c, i) => db.forumCategory.create({ data: { ...c, sortOrder: i } })),
   );
@@ -442,7 +443,7 @@ const CITIES = [["Berlin", "10115", "Berlin"], ["Hamburg", "20095", "Hamburg"], 
     { threadId: t1.id, authorId: provider.id, body: "Hallo zusammen, meine Anmeldebescheinigung läuft bald aus. Wie lange hat die Verlängerung bei euch gedauert?" },
     { threadId: t1.id, authorId: agency.id, body: "Bei uns waren es etwa zwei Wochen. Am besten frühzeitig einen Termin bei der zuständigen Behörde vereinbaren." },
   ] });
-  const t2 = await db.forumThread.create({ data: { categoryId: forumCats[3].id, authorId: agency.id, title: "Welche Bildformate funktionieren am besten?", pinned: true, lastPostAt: new Date(Date.now() - DAY) } });
+  const t2 = await db.forumThread.create({ data: { categoryId: forumCats[4].id, authorId: agency.id, title: "Welche Bildformate funktionieren am besten?", pinned: true, lastPostAt: new Date(Date.now() - DAY) } });
   await db.forumPost.createMany({ data: [
     { threadId: t2.id, authorId: agency.id, body: "Hochformat 3:4 mit mindestens 1200 px Höhe sieht in den Karten am besten aus. Bitte nur Bilder verwenden, an denen ihr alle Rechte habt." },
     { threadId: t2.id, authorId: moderator.id, body: "Danke für den Hinweis! Ergänzend: Bilder werden vor der Veröffentlichung manuell geprüft." },
@@ -451,7 +452,12 @@ const CITIES = [["Berlin", "10115", "Berlin"], ["Hamburg", "20095", "Hamburg"], 
   await db.forumPost.createMany({ data: [
     { threadId: t3.id, authorId: extraProviders[0].id, body: "Ich teile meinen Standort immer mit einer Vertrauensperson und vereinbare ein Codewort. Was macht ihr?" },
     { threadId: t3.id, authorId: club.id, body: "Wichtig ist auch, im Notfall sofort 110 zu wählen. Es gibt außerdem Beratungsstellen, die kostenlos unterstützen.", status: "VISIBLE" },
-    { threadId: t3.id, authorId: extraProviders[1].id, body: "Ein Kunde namens Thomas aus der Musterstraße 12 ist ein Betrüger!", status: "PENDING_REVIEW", flagReason: "Wohnadresse, Mögliche unbelegte Anschuldigung" },
+    { threadId: t3.id, authorId: extraProviders[1].id, body: "Ein Kunde namens Thomas aus der Musterstraße x ist ein Betrüger!", status: "PENDING_REVIEW", flagReason: "Mögliche unbelegte Anschuldigung" },
+  ] });
+  const t4 = await db.forumThread.create({ data: { categoryId: forumCats[3].id, authorId: provider.id, title: "Kunde zahlt nicht – Nummer endet auf 5678", lastPostAt: new Date(Date.now() - 3 * DAY) } });
+  await db.forumPost.createMany({ data: [
+    { threadId: t4.id, authorId: provider.id, body: "Fiktive Demo-Warnung: Ein Kunde (Nummer xxx xxxx 5678) wollte nach dem Termin nicht zahlen und wurde laut. Seid vorsichtig." },
+    { threadId: t4.id, authorId: extraProviders[0].id, body: "Danke! Der hat bei mir auch schon angerufen, ich habe abgesagt." },
   ] });
 
   // ── Nachrichten ──

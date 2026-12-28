@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { maskPersonalData } from "@/lib/forum-privacy";
 import type { Report } from "@prisma/client";
 import { requirePermission } from "@/lib/auth/session";
 import { db } from "@/lib/db";
@@ -29,11 +30,11 @@ async function targetPreview(r: Report): Promise<{ title: string; body?: string;
     }
     case "POST": {
       const p = await db.forumPost.findUnique({ where: { id: r.targetId }, include: { author: { select: { email: true } } } });
-      return p ? { title: `Forenbeitrag von ${p.author.email} (${p.status})`, body: p.body, link: `/forum/thema/${p.threadId}` } : { title: "Beitrag nicht mehr vorhanden" };
+      return p ? { title: `Forenbeitrag von ${p.author.email} (${p.status})`, body: maskPersonalData(p.body).text, link: `/forum/thema/${p.threadId}` } : { title: "Beitrag nicht mehr vorhanden" };
     }
     case "THREAD": {
       const t = await db.forumThread.findUnique({ where: { id: r.targetId } });
-      return t ? { title: `Forenthema „${t.title}“`, link: `/forum/thema/${t.id}` } : { title: "Thema nicht mehr vorhanden" };
+      return t ? { title: `Forenthema „${maskPersonalData(t.title).text}“`, link: `/forum/thema/${t.id}` } : { title: "Thema nicht mehr vorhanden" };
     }
     case "MESSAGE": {
       const m = await db.message.findUnique({ where: { id: r.targetId }, include: { sender: { select: { email: true } } } });

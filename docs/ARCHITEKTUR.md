@@ -53,7 +53,7 @@ tests/               Vitest-Unit-Tests, Playwright-Smoke-Test
 - **TokenPackage**, **TokenTransaction**, **Payment**, **WebhookEvent**
 - **MarketplaceCategory**, **MarketplaceListing**
 - **Conversation**, **ConversationParticipant**, **Message**, **Notification**
-- **ForumCategory**, **ForumThread**, **ForumPost**
+- **ForumCategory**, **ForumThread**, **ForumPost** – Datenschutz: `src/lib/forum-privacy.ts` verdeckt Telefonnummern (nur letzte 4 Ziffern), E-Mail, IBAN, Kennzeichen und Hausnummern **vor dem Speichern**. Bereich mit `warnings = true` („Warnungen“): nur Konten mit veröffentlichter Sedcard (`src/lib/forum.ts`), ohne Zurückhalten durch den Inhaltsfilter, Suche nach den letzten 4 Ziffern, Löschung 12 Monate nach Erstellung (Housekeeping). Regeländerung → `FORUM_RULES_VERSION` anheben, dann müssen alle neu bestätigen.
 - **Report**, **AuditLog**, **Setting**
 
 Vollständig: `prisma/schema.prisma`, Migration: `prisma/migrations/`.

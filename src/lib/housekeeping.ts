@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { DEFAULT_ORDER, PAGE_SIZE, publicProfileWhere } from "@/lib/queries/profiles";
+import { maskPersonalData, WARNING_RETENTION_DAYS } from "@/lib/forum-privacy";
 
 let lastRun = 0;
 
@@ -14,6 +15,7 @@ export async function runHousekeeping(force = false) {
   lastRun = Date.now();
   const now = new Date();
   await notifyPromotionEvents(now).catch((e) => console.error("Benachrichtigungen (Werbung & Push-Up) fehlgeschlagen", e));
+  await maskStoredForumData().catch((e) => console.error("Forum-Bereinigung fehlgeschlagen", e));
   await db.$transaction([
     db.profile.updateMany({ where: { status: "PUBLISHED", expiresAt: { lt: now } }, data: { status: "EXPIRED" } }),
     db.profile.updateMany({ where: { premiumUntil: { lt: now } }, data: { premiumUntil: null } }),
@@ -23,8 +25,32 @@ export async function runHousekeeping(force = false) {
     db.adBooking.updateMany({ where: { status: "SCHEDULED", startsAt: { lte: now }, endsAt: { gte: now } }, data: { status: "ACTIVE" } }),
     db.marketplaceListing.updateMany({ where: { status: "PUBLISHED", expiresAt: { lt: now } }, data: { status: "EXPIRED" } }),
     db.session.deleteMany({ where: { expiresAt: { lt: now } } }),
+    // DSGVO-Speicherbegrenzung: Warnungen im Forum 12 Monate nach Erstellung samt Antworten löschen
+    db.forumThread.deleteMany({ where: { category: { warnings: true }, createdAt: { lt: new Date(now.getTime() - WARNING_RETENTION_DAYS * 86_400_000) } } }),
     db.authToken.deleteMany({ where: { expiresAt: { lt: new Date(now.getTime() - 7 * 86_400_000) } } }),
   ]);
+}
+
+const FORUM_MASK_KEY = "forumMaskedV1";
+let forumMasked = false;
+
+/**
+ * Einmalige Bereinigung (DSGVO): Beiträge von vor der Einführung des automatischen Verdeckens
+ * werden in der Datenbank nachträglich verdeckt (Telefonnummern, E-Mail, IBAN, Kennzeichen, Hausnummern).
+ */
+async function maskStoredForumData() {
+  if (forumMasked) return;
+  if (await db.setting.findUnique({ where: { key: FORUM_MASK_KEY } })) { forumMasked = true; return; }
+  for (const t of await db.forumThread.findMany({ select: { id: true, title: true } })) {
+    const m = maskPersonalData(t.title).text;
+    if (m !== t.title) await db.forumThread.update({ where: { id: t.id }, data: { title: m } });
+  }
+  for (const p of await db.forumPost.findMany({ select: { id: true, body: true } })) {
+    const m = maskPersonalData(p.body).text;
+    if (m !== p.body) await db.forumPost.update({ where: { id: p.id }, data: { body: m } });
+  }
+  await db.setting.create({ data: { key: FORUM_MASK_KEY, value: new Date().toISOString() } });
+  forumMasked = true;
 }
 
 const PROMO_LABEL = { premiumUntil: "Premium-Platzierung", highlightUntil: "Hervorhebung", sponsoredUntil: "Gesponserte Platzierung" } as const;
